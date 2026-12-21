@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
-<title>PULSE v0.7.1c — 三模式音游与写谱工坊</title>
+<title>PULSE v0.7.1e — 三模式音游与写谱工坊</title>
 <style>
   /* ==================== 1. 主题变量与基础重置 ==================== */
   :root {
@@ -167,6 +167,7 @@
 
   html {
     width: 100%; max-width: 100vw; height: 100%; min-height: 100%; overflow: hidden;
+    overscroll-behavior: none;
     background-color: var(--bg-0);
     color-scheme: dark;
   }
@@ -183,7 +184,9 @@
   html[data-uistyle="editorial"][data-edpal="forest"] { background-color: #f4efe4; }
 
   body {
+    position: fixed; inset: 0;
     width: 100%; max-width: 100vw; height: 100%; min-height: 100%; overflow: hidden;
+    overscroll-behavior: none;
     background-color: var(--bg-0);
     background-image: radial-gradient(circle at 50% 0%, var(--bg-1) 0%, var(--bg-0) 76%);
     color: var(--text-main);
@@ -423,6 +426,8 @@
     width: 100%; max-width: 100vw; height: 100%; min-height: 100%; overflow: hidden;
     background: var(--bg-0); display: none; flex-direction: column;
     padding-top: env(safe-area-inset-top);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
   }
   #studioView.active { display: flex; }
 
@@ -470,14 +475,25 @@
   .studio-quickbar::-webkit-scrollbar { display: none; }
 
   .studio-body {
-    flex: 1; min-height: 0; position: relative;
-    display: grid; grid-template-columns: 284px 1fr 236px;
+    flex: 1; min-height: 0; position: relative; overflow: hidden;
+    display: grid; grid-template-columns: 284px minmax(0, 1fr) 236px;
   }
 
   .studio-panel {
     background: var(--surface-solid); border-right: 1px solid var(--border);
-    padding: 12px; overflow-y: auto; touch-action: pan-y;
+    padding: 12px 12px max(16px, calc(env(safe-area-inset-bottom) + 8px));
+    overflow-y: auto; touch-action: pan-y;
     display: flex; flex-direction: column; gap: 12px;
+  }
+  /* 手机物理横屏（如 iPhone Pro Max 932x430）：避让灵动岛后微收双侧栏，把更多宽度与高度留给中间时间轴与底栏 */
+  @media (max-height: 540px) and (min-width: 900px) {
+    .studio-tier1 { height: 38px; padding: 0 8px; }
+    .studio-tier2 { height: 34px; padding: 0 8px; }
+    .studio-body { grid-template-columns: 218px minmax(0, 1fr) 192px; }
+    .studio-panel { padding: 8px 9px max(16px, calc(env(safe-area-inset-bottom) + 6px)); gap: 9px; }
+    .minimap-wrap, .preview3d-wrap { height: 152px; }
+    .scrubber-wrap { height: 30px; }
+    .studio-dock { padding: 4px 8px max(6px, env(safe-area-inset-bottom)); gap: 4px; }
   }
   .studio-panel.right { border-right: none; border-left: 1px solid var(--border); }
 
@@ -737,7 +753,7 @@
   .drop-box { padding: 32px 42px; border-radius: 18px; border: 2px dashed var(--cyan); background: var(--cyan-soft); text-align: center; }
 
   #toast {
-    position: fixed; top: 14px; left: 50%; transform: translateX(-50%) translateY(-20px);
+    position: fixed; top: max(14px, calc(env(safe-area-inset-top) + 6px)); left: 50%; transform: translateX(-50%) translateY(-20px);
     z-index: 95; padding: 8px 16px; border-radius: 999px;
     background: var(--surface-solid); border: 1px solid var(--cyan);
     color: var(--text-main); font-size: 12px; font-weight: 700;
@@ -2822,7 +2838,7 @@
       padding: 4px 14px 12px; gap: 10px;
     }
     html[data-uistyle="poster"] #menuOverlay .poster-visual-deck {
-      height: clamp(248px, 41dvh, 360px); border-radius: 0; overflow: visible;
+      height: clamp(248px, calc(var(--app-h, 100vh) * 0.41), 360px); border-radius: 0; overflow: visible;
     }
     html[data-uistyle="poster"] #menuOverlay .poster-main-frame {
       width: min(82vw, 316px); border-radius: 18px;
@@ -3379,17 +3395,16 @@
     transform: translateY(20px) scale(0.96);
     opacity: 0;
     transition: transform 0.32s var(--ease-spring), opacity 0.24s ease;
-    will-change: transform, opacity;
   }
   .overlay.active .modal {
-    transform: translateY(0) scale(1);
+    transform: none;
     opacity: 1;
   }
   #menuOverlay {
-    transition: opacity 0.32s var(--ease-spring), transform 0.36s var(--ease-spring);
-    transform: scale(1.025);
+    transition: opacity 0.28s var(--ease-spring);
+    transform: none;
   }
-  #menuOverlay.active { transform: scale(1); }
+  #menuOverlay.active { transform: none; }
 
   /* 顶部下拉菜单丝滑弹出 */
   .import-popover {
@@ -4081,8 +4096,8 @@
   }
 
   /* ---------- A. 横版主框架：顶栏精简 + 左列表(35%) + 右大曲绘舞台(65%) ---------- */
-  html[data-menuland="1"] { --ml-h: 1dvh; --ml-w: 1dvw; }
-  html[data-menurot="1"] { --ml-h: 1dvw; --ml-w: 1dvh; }
+  html[data-menuland="1"] { --ml-h: calc(var(--app-h, 100vh) * 0.01); --ml-w: calc(var(--app-w, 100vw) * 0.01); }
+  html[data-menurot="1"] { --ml-h: calc(var(--app-w, 100vw) * 0.01); --ml-w: calc(var(--app-h, 100vh) * 0.01); }
   html[data-menuland="1"] #menuOverlay {
     overflow: hidden !important;
     touch-action: none;
@@ -5166,19 +5181,44 @@
     align-items: flex-start;
     justify-content: center;
   }
-  #hud.hud-connected .hud-left { padding: 0 8px 0 12px !important; }
-  #hud.hud-connected .hud-right-actions { padding: 0 10px 0 6px !important; }
-  #hud.hud-connected.hud-landscape .hud-left { padding: 0 6px 0 10px !important; }
-  #hud.hud-connected.hud-landscape .hud-right-actions { padding: 0 8px 0 5px !important; }
+  /* v0.7.1d: 横屏四向安全区与圆角避让变量（物理横屏避让灵动岛，软件旋转±90°避让底部手势条与屏幕大圆角） */
+  #hud {
+    --hud-safe-l: max(12px, env(safe-area-inset-left));
+    --hud-safe-r: max(12px, env(safe-area-inset-right));
+  }
+  #hud.hud-landscape {
+    --hud-wing-h: 40px;
+    --hud-slope-w: 20px;
+    --hud-safe-l: max(18px, env(safe-area-inset-left));
+    --hud-safe-r: max(18px, env(safe-area-inset-right));
+  }
+  #hud.hud-landscape[data-playrot="cw"] {
+    --hud-safe-l: max(16px, calc(env(safe-area-inset-top) + 6px));
+    --hud-safe-r: max(36px, calc(env(safe-area-inset-bottom) + 14px));
+  }
+  #hud.hud-landscape[data-playrot="ccw"] {
+    --hud-safe-l: max(36px, calc(env(safe-area-inset-bottom) + 14px));
+    --hud-safe-r: max(16px, calc(env(safe-area-inset-top) + 6px));
+  }
+  #hud.hud-landscape:not(.hud-rmark) #btnPause { width: 30px; height: 30px; }
+
+  #hud.hud-connected .hud-left { padding: 0 8px 0 var(--hud-safe-l) !important; }
+  #hud.hud-connected .hud-right-actions { padding: 0 var(--hud-safe-r) 0 8px !important; }
+  #hud.hud-connected.hud-landscape .hud-left { padding: 0 8px 0 var(--hud-safe-l) !important; }
+  #hud.hud-connected.hud-landscape .hud-right-actions { padding: 0 var(--hud-safe-r) 0 8px !important; }
 
   #hud:not(.hud-connected):not(.hud-rmark) .hud-left {
-    padding: 4px 14px 6px 11px !important;
+    padding: 4px 14px 6px var(--hud-safe-l) !important;
   }
   #hud:not(.hud-connected):not(.hud-rmark) .hud-right-actions {
-    padding: 5px 10px 6px 12px !important;
+    padding: 5px var(--hud-safe-r) 6px 12px !important;
   }
 
-  /* 经典黑金 (rmark) 同步：左上分数+能量条，右上暂停 */
+  /* 经典黑金 (rmark) 同步：左上分数+能量条，右上暂停（同步避让灵动岛与底部圆角） */
+  #hud.hud-rmark .hud-bar {
+    padding-left: var(--hud-safe-l) !important;
+    padding-right: var(--hud-safe-r) !important;
+  }
   #hud.hud-rmark .hud-left {
     gap: 10px;
     align-items: center;
@@ -5197,15 +5237,15 @@
     gap: 6px;
   }
 
-  /* 2. 底栏无缝贴合 + 深实高对比（彻底消除透明发浅与重叠） */
+  /* 2. 底栏无缝贴合 + 深实高对比 + 横屏两端避让灵动岛/圆角 */
   #hud .hud-bottom-bar {
     box-sizing: border-box !important;
-    padding: 0 14px !important;
+    padding: 0 var(--hud-safe-r) 0 var(--hud-safe-l) !important;
     overflow: hidden;
     align-items: center;
   }
   #hud.hud-landscape .hud-bottom-bar {
-    padding: 0 14px !important;
+    padding: 0 var(--hud-safe-r) 0 var(--hud-safe-l) !important;
   }
   #hud[data-hudtheme="glass"] .hud-bottom-bar {
     background: linear-gradient(180deg, rgba(8, 16, 34, 0.96) 0%, rgba(5, 10, 22, 0.99) 100%) !important;
@@ -6503,7 +6543,7 @@
         <div class="imd-conv-status mono" id="archiveProgressText" style="font-size:11px;"></div>
         <button class="btn btn-sm" id="btnPurgeAudioMem" data-ui="true" style="width:100%;">释放常驻音频内存（保留本地存档）</button>
       </div>
-      <div class="settings-version-foot mono">PULSE v0.7.1c · 极速合成 / 完整备份 / 离线 PWA</div>
+      <div class="settings-version-foot mono">PULSE v0.7.1e · 横竖屏旋转触控校准修复</div>
     </div>
   </div>
 
@@ -12425,17 +12465,113 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, dpr = 1;
 
-  function resizeMain() {
+  function getVisibleViewportSize() {
+    const rect = canvas.getBoundingClientRect();
+    let w = Math.round(rect.width) || document.documentElement.clientWidth || window.innerWidth;
+    let h = Math.round(rect.height) || document.documentElement.clientHeight || window.innerHeight;
+    const tag = document.activeElement ? document.activeElement.tagName : '';
+    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    if (!isTyping && window.visualViewport && Math.abs((window.visualViewport.scale || 1) - 1) < 0.05) {
+      const vw = Math.round(window.visualViewport.width);
+      const vh = Math.round(window.visualViewport.height);
+      if (vw > 0 && vw < w) w = vw;
+      if (vh > 0 && vh < h) h = vh;
+    }
+    return { w: Math.max(1, w), h: Math.max(1, h) };
+  }
+
+  let _lastOrientIsLand = null;
+  let _orientFlushTimers = [];
+
+  function flushIosHitTestAfterRotation(resetMenuScroll = false) {
+    const tag = document.activeElement ? document.activeElement.tagName : '';
+    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    if (!isTyping) {
+      if (window.scrollX !== 0 || window.scrollY !== 0) {
+        try { window.scrollTo(0, 0); } catch (_) {}
+      }
+      if (document.documentElement.scrollTop) document.documentElement.scrollTop = 0;
+      if (document.body && document.body.scrollTop) document.body.scrollTop = 0;
+    }
+    const menuEl = document.getElementById('menuOverlay');
+    if (resetMenuScroll && menuEl) {
+      menuEl.scrollTop = 0;
+      menuEl.scrollLeft = 0;
+    }
+    // 强制 iOS WebKit 重建 position:fixed 合成层与命中测试树（彻底消除横屏转回竖屏约 56px 触控错位）
+    const activeFixed = [];
+    for (const id of ['menuOverlay', 'titleOverlay', 'studioView', 'hud']) {
+      const el = document.getElementById(id);
+      if (el && (el.classList.contains('active') || el.classList.contains('visible'))) {
+        if (!el.style.transform) activeFixed.push(el);
+      }
+    }
+    document.querySelectorAll('.overlay.active').forEach((el) => {
+      if (!activeFixed.includes(el) && !el.style.transform) activeFixed.push(el);
+    });
+    if (activeFixed.length) {
+      for (const el of activeFixed) el.style.transform = 'translate3d(0,0,0)';
+      void document.body.offsetHeight;
+      requestAnimationFrame(() => {
+        for (const el of activeFixed) {
+          if (el.style.transform === 'translate3d(0,0,0)') el.style.transform = '';
+        }
+        if (!isTyping) {
+          try { window.scrollTo(0, 0); } catch (_) {}
+        }
+      });
+    }
+  }
+
+  function scheduleOrientationResync(forceFlush = false) {
+    for (const tid of _orientFlushTimers) clearTimeout(tid);
+    _orientFlushTimers = [];
+    [0, 120, 320, 560].forEach((delay, idx) => {
+      _orientFlushTimers.push(setTimeout(() => {
+        resizeMain(forceFlush || idx >= 1);
+      }, delay));
+    });
+  }
+
+  function resizeMain(forceIosFlush = false) {
     dpr = window.devicePixelRatio || 1;
-    W = window.innerWidth; H = window.innerHeight;
+    const vp = getVisibleViewportSize();
+    W = vp.w; H = vp.h;
+    const isLandNow = W > H;
+    const orientFlipped = _lastOrientIsLand !== null && _lastOrientIsLand !== isLandNow;
+    _lastOrientIsLand = isLandNow;
+
+    document.documentElement.style.setProperty('--app-w', W + 'px');
+    document.documentElement.style.setProperty('--app-h', H + 'px');
+
     canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (studio.active) studio.resize();
     if (typeof syncPlayfieldOrientation === 'function') syncPlayfieldOrientation();
+
+    if (orientFlipped) {
+      flushIosHitTestAfterRotation(true);
+      if (!forceIosFlush) scheduleOrientationResync(true);
+    } else if (forceIosFlush) {
+      flushIosHitTestAfterRotation(false);
+    }
   }
-  window.addEventListener('resize', resizeMain);
-  window.addEventListener('orientationchange', () => setTimeout(resizeMain, 120));
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => setTimeout(resizeMain, 60));
+  window.addEventListener('resize', () => resizeMain(false));
+  window.addEventListener('orientationchange', () => scheduleOrientationResync(true));
+  if (screen.orientation && typeof screen.orientation.addEventListener === 'function') {
+    screen.orientation.addEventListener('change', () => scheduleOrientationResync(true));
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => setTimeout(() => resizeMain(true), 60));
+    window.visualViewport.addEventListener('scroll', () => {
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+        if (window.scrollY !== 0 || window.scrollX !== 0 || (window.visualViewport.offsetTop || 0) !== 0) {
+          try { window.scrollTo(0, 0); } catch (_) {}
+        }
+      }
+    });
+  }
 
   // 判定窗由 getJudgeWindows() 按 4 档判定动态读取（宽松/标准/竞技/严判）
   const game = {
@@ -12994,9 +13130,12 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     judgeY = recBotY - keyAreaH;
     hitY = judgeY + keyAreaH * 0.48;
 
-    // 3) 轨道宽度锚定在面板底边 recBotY，保证判定线上下移动时透视斜边严格共线且永不撑出屏幕
+    // 3) 轨道宽度锚定在面板底边 recBotY，并预留皮肤外侧装饰护栏与横屏圆角/灵动岛安全边距，杜绝边轨裁切
     const widthMax = isLandscape4k ? 135 : 115;
-    const recOuterW = clamp(bottomW * (clamp(Number(gset.width) || 100, 65, widthMax) / 100), Math.min(w * 0.4, bottomW), isLandscape4k ? w * 1.06 : w * 0.98);
+    const maxSafeOuterW = isLandscape4k
+      ? (w < 420 ? w * 0.85 : Math.min(w * 0.86, w - 58))
+      : w * 0.88;
+    const recOuterW = clamp(bottomW * (clamp(Number(gset.width) || 100, 65, widthMax) / 100), Math.min(w * 0.4, bottomW), Math.max(w * 0.45, maxSafeOuterW));
     const trapVal = clamp(Number(gset.trap ?? 75), 0, 100);
     const adjRatio = trapVal <= 75
       ? 0.95 - (trapVal / 75) * (0.95 - 0.28)
@@ -13083,6 +13222,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     const hudTheme = isRmHud ? 'rmark' : (hudThemeMap[activeSkinIdHud] || 'glass');
     const isConnectedHud = !isRmHud && (hudTheme === 'arcade' || hudTheme === 'editorial' || hudTheme === 'glass' || hudTheme === 'snow');
     hud.dataset.hudtheme = hudTheme;
+    hud.dataset.playrot = playRot ? (settings.landscapeFlip ? 'ccw' : 'cw') : '0';
     hud.classList.toggle('hud-connected', isConnectedHud);
     hud.classList.toggle('hud-landscape', ls4k);
     hud.classList.toggle('hud-rmark', isRmHud);
