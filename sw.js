@@ -1,8 +1,9 @@
-/* PULSE PWA Service Worker (v0.7.1)
- * - 离线可玩：安装时预缓存核心页面、配置与图标
- * - 无痛更新：联网时 HTML 走 Network-First，覆盖上传新版 index.html 后自动刷新缓存，不卡旧版
+/* PULSE PWA Service Worker (v0.7.1c)
+ * - 极速秒开：HTML 采用 Cache-First + 后台静默更新 (Stale-While-Revalidate)，
+ *   从桌面图标启动直接读本地缓存 (~20ms)，彻底告别国内访问 GitHub Pages 卡死
+ * - 自动更新：后台静默拉取新版 index.html，下次重启即生效
  */
-const CACHE_NAME = 'pulse-pwa-v0.7.1';
+const CACHE_NAME = 'pulse-pwa-v0.7.1c';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -43,36 +44,43 @@ self.addEventListener('fetch', (event) => {
   const isHtmlNav = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
 
   if (isHtmlNav) {
-    // HTML 导航走 Network-First：在线始终获取最新部署的 index.html，断网秒切离线缓存
-    event.respondWith(
-      fetch(req)
+    // 优先秒出本地缓存，同时后台静默拉取最新 index.html 写入缓存
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = (await cache.match('./index.html')) || (await cache.match(req)) || (await cache.match('./'));
+      const bgUpdate = fetch(new Request('./index.html', { cache: 'no-cache' }))
         .then((res) => {
           if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put('./index.html', copy);
-            }).catch(() => {});
+            cache.put('./index.html', res.clone()).catch(() => {});
           }
           return res;
         })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html') || caches.match('./')))
-    );
+        .catch(() => null);
+
+      if (cached) {
+        event.waitUntil(bgUpdate);
+        return cached;
+      }
+      const net = await bgUpdate;
+      return net || fetch(req);
+    })());
     return;
   }
 
-  // 图标与清单走 Cache-First + 后台静默刷新
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      const netFetch = fetch(req)
-        .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || netFetch;
-    })
-  );
+  // 图标与清单：Cache-First + 后台刷新
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(req);
+    const bgUpdate = fetch(req)
+      .then((res) => {
+        if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+        return res;
+      })
+      .catch(() => null);
+    if (cached) {
+      event.waitUntil(bgUpdate);
+      return cached;
+    }
+    return (await bgUpdate) || fetch(req);
+  })());
 });

@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
-<title>PULSE v0.7.1 — 三模式音游与写谱工坊</title>
+<title>PULSE v0.7.1c — 三模式音游与写谱工坊</title>
 <style>
   /* ==================== 1. 主题变量与基础重置 ==================== */
   :root {
@@ -6494,13 +6494,16 @@
       <div class="archive-box">
         <div class="panel-sec-title" style="margin:0;">本地持久化存档 STORAGE (IndexedDB)</div>
         <div class="mono" id="storageStatsText" style="font-size:11px; color:var(--text-sub);">统计中...</div>
+        <button class="btn btn-sm btn-primary" id="btnExportFullBackup" data-ui="true" style="width:100%;">导出完整备份 .zip（含音源 / 曲绘 / 谱面 / 成绩）</button>
         <div class="grid-2">
-          <button class="btn btn-sm" id="btnExportArchive">导出全部存档 .json</button>
-          <label class="btn btn-sm" for="backupFileInput">导入存档备份</label>
+          <label class="btn btn-sm btn-emerald" id="lblImportBackup" for="backupFileInput" data-ui="true">导入备份 (.zip / .json)</label>
+          <button class="btn btn-sm" id="btnExportArchive" data-ui="true">仅导出纯存档 .json</button>
         </div>
+        <div class="mp3-conv-progress" id="archiveProgress"><div class="mp3-conv-progress-bar" id="archiveProgressBar"></div></div>
+        <div class="imd-conv-status mono" id="archiveProgressText" style="font-size:11px;"></div>
         <button class="btn btn-sm" id="btnPurgeAudioMem" data-ui="true" style="width:100%;">释放常驻音频内存（保留本地存档）</button>
       </div>
-      <div class="settings-version-foot mono">PULSE v0.7.1 · 三模式音游与写谱工坊</div>
+      <div class="settings-version-foot mono">PULSE v0.7.1c · 极速合成 / 完整备份 / 离线 PWA</div>
     </div>
   </div>
 
@@ -7474,6 +7477,30 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
           const req = tx.objectStore(store).getAll();
           req.onsuccess = () => resolve(req.result || []);
           req.onerror = () => resolve([]);
+        } catch (_) { resolve([]); }
+      });
+    },
+
+    idbGetAllKeys(store) {
+      return new Promise((resolve) => {
+        if (!this.db) { resolve([]); return; }
+        try {
+          const tx = this.db.transaction(store, 'readonly');
+          const os = tx.objectStore(store);
+          if (typeof os.getAllKeys === 'function') {
+            const req = os.getAllKeys();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => resolve([]);
+          } else {
+            const keys = [];
+            const req = os.openCursor();
+            req.onsuccess = (ev) => {
+              const cur = ev.target.result;
+              if (cur) { keys.push(cur.key); cur.continue(); }
+              else resolve(keys);
+            };
+            req.onerror = () => resolve(keys);
+          }
         } catch (_) { resolve([]); }
       });
     },
@@ -8675,364 +8702,498 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     return { count, mb: (bytes / (1024 * 1024)).toFixed(1) };
   }
 
-  /* ---- 确保任意曲目（内置或 IndexedDB 本地曲目）都拥有解码后的 AudioBuffer ---- */
+  /* ---- 确保任意曲目（内置或 IndexedDB 本地曲目）都拥有解码后的 AudioBuffer（v0.7.1c 并发去重 + 纯 JS 极速 DSP 合成） ---- */
+  const songAudioPending = new Map();
+  let _dspNoisePool = null;
+  function getDspNoisePool(sr) {
+    if (_dspNoisePool && _dspNoisePool.sr === sr) return _dspNoisePool.data;
+    const len = Math.floor(sr * 1.0);
+    const data = new Float32Array(len);
+    let seed = 0x9e3779b9;
+    for (let i = 0; i < len; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      data[i] = (seed / 2147483648) - 1;
+    }
+    _dspNoisePool = { sr, data };
+    return data;
+  }
+
+  async function renderBuiltInSongFast(song) {
+    audio.ensure();
+    const sr = 22050;
+    const invSr = 1 / sr;
+    const TWO_PI = Math.PI * 2;
+    const totalLen = Math.max(sr, Math.ceil(sr * song.duration));
+    const out = new Float32Array(totalLen);
+    const noise = getDspNoisePool(sr);
+    const nLen = noise.length;
+
+    // 极速单极/双极滤波系数与波形工具（零 WebAudio 节点分配，彻底消除 iOS OfflineAudioContext 卡死）
+    const lpCoeff = (fc) => {
+      const f = fc > 10500 ? 10500 : (fc < 30 ? 30 : fc);
+      const x = TWO_PI * f * invSr;
+      return x / (1 + x);
+    };
+    const triWave = (p) => {
+      const f = p - Math.floor(p);
+      return f < 0.25 ? 4 * f : (f < 0.75 ? 2 - 4 * f : 4 * f - 4);
+    };
+    const sawWave = (p) => 2 * (p - Math.floor(p)) - 1;
+    const sqWave = (p) => (p - Math.floor(p)) < 0.5 ? 1 : -1;
+
+    const rangeFor = (t, dur) => {
+      const i0 = Math.max(0, Math.floor(t * sr));
+      const i1 = Math.min(totalLen, Math.ceil((t + dur) * sr));
+      return [i0, i1];
+    };
+
+    const addNoiseFilt = (t, dur, gain, mode, fc, decaySec) => {
+      const [i0, i1] = rangeFor(t, dur);
+      if (i1 <= i0) return;
+      const a = lpCoeff(fc);
+      const decayRate = Math.log(0.001) / Math.max(0.01, decaySec || dur);
+      const envMul = Math.exp(decayRate * invSr);
+      let env = gain, lp = 0, lp2 = 0;
+      let ni = (i0 * 7) % nLen;
+      if (mode === 'hp') {
+        for (let i = i0; i < i1; i++) {
+          const x = noise[ni++]; if (ni >= nLen) ni = 0;
+          lp += a * (x - lp);
+          out[i] += (x - lp) * env;
+          env *= envMul;
+        }
+      } else {
+        // bandpass via hp(fc*0.55) -> lp(fc*1.45)
+        const aHi = lpCoeff(fc * 0.55), aLo = lpCoeff(fc * 1.45);
+        for (let i = i0; i < i1; i++) {
+          const x = noise[ni++]; if (ni >= nLen) ni = 0;
+          lp += aHi * (x - lp);
+          const hp = x - lp;
+          lp2 += aLo * (hp - lp2);
+          out[i] += lp2 * env;
+          env *= envMul;
+        }
+      }
+    };
+
+    const addPitchDropSine = (t, dur, fStart, fEnd, fDropDur, gain, shape = 'sine') => {
+      const [i0, i1] = rangeFor(t, dur);
+      if (i1 <= i0) return;
+      const dropN = Math.max(1, Math.floor(fDropDur * sr));
+      const fMul = Math.pow(Math.max(20, fEnd) / Math.max(20, fStart), 1 / dropN);
+      const envMul = Math.pow(0.001, invSr / Math.max(0.015, dur));
+      let f = fStart, ph = 0, env = gain;
+      const isTri = shape === 'triangle';
+      for (let i = i0; i < i1; i++) {
+        const s = isTri ? triWave(ph) : Math.sin(ph * TWO_PI);
+        out[i] += s * env;
+        ph += f * invSr;
+        if (i - i0 < dropN) f *= fMul;
+        env *= envMul;
+      }
+    };
+
+    const synth = {
+      kick(t, gain = 0.72) {
+        addPitchDropSine(t, 0.22, 160, 42, 0.11, gain, 'sine');
+      },
+      hardKick(t, gain = 0.80) {
+        addPitchDropSine(t, 0.21, 215, 38, 0.10, gain, 'sine');
+        addPitchDropSine(t, 0.018, 1450, 260, 0.014, gain * 0.34, 'triangle');
+      },
+      snare(t, gain = 0.34) {
+        addNoiseFilt(t, 0.125, gain, 'hp', 1500, 0.12);
+        addPitchDropSine(t, 0.085, 210, 105, 0.06, gain * 0.55, 'triangle');
+      },
+      hat(t, gain = 0.1) {
+        addNoiseFilt(t, 0.038, gain, 'hp', 6200, 0.036);
+      },
+      clap(t, gain = 0.27) {
+        addNoiseFilt(t, 0.028, gain * 0.65, 'bp', 1480, 0.028);
+        addNoiseFilt(t + 0.011, 0.028, gain * 0.65, 'bp', 1480, 0.028);
+        addNoiseFilt(t + 0.022, 0.11, gain, 'bp', 1480, 0.11);
+      },
+      crash(t, dur = 0.72, gain = 0.14) {
+        addNoiseFilt(t, dur, gain, 'hp', 4600, dur);
+      },
+      taiko(t, gain = 0.62, pitch = 118) {
+        addPitchDropSine(t, 0.28, pitch * 1.85, pitch * 0.54, 0.16, gain, 'triangle');
+        addNoiseFilt(t, 0.068, gain * 0.32, 'bp', 920, 0.065);
+      },
+      woodblock(t, gain = 0.16, freq = 1480) {
+        addPitchDropSine(t, 0.044, freq, freq * 0.88, 0.032, gain, 'sine');
+      },
+      bass(t, midi, dur, gain = 0.24) {
+        const [i0, i1] = rangeFor(t, dur);
+        if (i1 <= i0) return;
+        const inc = midiToFreq(midi) * invSr;
+        const n = i1 - i0;
+        const envMul = Math.pow(0.001, 1 / Math.max(1, n));
+        const fcMul = Math.pow(220 / 780, 1 / Math.max(1, n));
+        let ph = 0, env = gain, fc = 780, lp = 0;
+        for (let i = i0; i < i1; i++) {
+          const x = sawWave(ph);
+          const a = lpCoeff(fc);
+          lp += a * (x - lp);
+          out[i] += lp * env;
+          ph += inc; env *= envMul; fc *= fcMul;
+        }
+      },
+      bounceBass(t, midi, dur, gain = 0.25) {
+        const [i0, i1] = rangeFor(t, dur);
+        if (i1 <= i0) return;
+        const freq = midiToFreq(midi), inc1 = freq * invSr, inc2 = freq * 0.5 * invSr;
+        const atkN = Math.max(1, Math.floor(0.004 * sr));
+        const fcN = Math.max(1, Math.floor(Math.min(dur, 0.14) * sr));
+        const fcMul = Math.pow(240 / 1650, 1 / fcN);
+        const envMul = Math.pow(0.001, 1 / Math.max(1, i1 - i0));
+        let ph1 = 0, ph2 = 0, fc = 1650, lp = 0, env = gain;
+        for (let i = i0; i < i1; i++) {
+          const k = i - i0;
+          const a = lpCoeff(fc);
+          lp += a * (sawWave(ph1) - lp);
+          const s = lp + 0.55 * Math.sin(ph2 * TWO_PI);
+          const e = k < atkN ? gain * (k / atkN) : env;
+          out[i] += s * e;
+          ph1 += inc1; ph2 += inc2;
+          if (k < fcN) fc *= fcMul;
+          if (k >= atkN) env *= envMul;
+        }
+      },
+      lead(t, midi, dur, type = 'triangle', gain = 0.2) {
+        const [i0, i1] = rangeFor(t, dur);
+        if (i1 <= i0) return;
+        const inc = midiToFreq(midi) * invSr;
+        const atkN = Math.max(1, Math.floor(0.012 * sr));
+        const envMul = Math.pow(0.001, 1 / Math.max(1, i1 - i0 - atkN));
+        let ph = 0, env = gain;
+        const mode = type === 'sawtooth' ? 1 : (type === 'square' ? 2 : (type === 'sine' ? 3 : 0));
+        for (let i = i0; i < i1; i++) {
+          const k = i - i0;
+          const s = mode === 0 ? triWave(ph) : (mode === 1 ? sawWave(ph) : (mode === 2 ? sqWave(ph) : Math.sin(ph * TWO_PI)));
+          const e = k < atkN ? gain * (k / atkN) : env;
+          out[i] += s * e;
+          ph += inc;
+          if (k >= atkN) env *= envMul;
+        }
+      },
+      pluck(t, midi, dur, gain = 0.12) {
+        const [i0, i1] = rangeFor(t, dur);
+        if (i1 <= i0) return;
+        const inc = midiToFreq(midi) * invSr;
+        const n = Math.max(1, i1 - i0);
+        const envMul = Math.pow(0.001, 1 / n);
+        const fcMul = Math.pow(520 / 3000, 1 / n);
+        let ph = 0, env = gain, fc = 3000, lp = 0;
+        for (let i = i0; i < i1; i++) {
+          lp += lpCoeff(fc) * (sawWave(ph) - lp);
+          out[i] += lp * env;
+          ph += inc; env *= envMul; fc *= fcMul;
+        }
+      },
+      pad(t, midi, dur, gain = 0.06) {
+        const [i0, i1] = rangeFor(t, dur);
+        if (i1 <= i0) return;
+        const inc = midiToFreq(midi) * invSr;
+        const atkN = Math.max(1, Math.floor(0.07 * sr));
+        const envMul = Math.pow(0.001, 1 / Math.max(1, i1 - i0 - atkN));
+        let ph = 0, env = gain;
+        for (let i = i0; i < i1; i++) {
+          const k = i - i0;
+          const e = k < atkN ? gain * (k / atkN) : env;
+          out[i] += Math.sin(ph * TWO_PI) * e;
+          ph += inc;
+          if (k >= atkN) env *= envMul;
+        }
+      },
+      guzheng(t, midi, dur, gain = 0.21) {
+        const [i0, i1] = rangeFor(t, dur);
+        if (i1 <= i0) return;
+        const freq = midiToFreq(midi);
+        const fc0 = Math.min(7200, freq * 8.5), fc1 = Math.max(420, freq * 1.8);
+        const fcN = Math.max(1, Math.floor(Math.min(dur, 0.36) * sr));
+        const fcMul = Math.pow(fc1 / fc0, 1 / fcN);
+        const atkN = Math.max(1, Math.floor(0.005 * sr));
+        const envMul = Math.pow(0.001, 1 / Math.max(1, i1 - i0 - atkN));
+        const bendN = Math.max(1, Math.floor(0.016 * sr));
+        let ph1 = 0, ph2 = 0, fc = fc0, lp = 0, env = gain;
+        const inc2 = freq * 2.003 * invSr;
+        for (let i = i0; i < i1; i++) {
+          const k = i - i0;
+          const f1 = k < bendN ? freq * (1.012 - 0.012 * (k / bendN)) : freq;
+          const x = sawWave(ph1) + 0.38 * triWave(ph2);
+          lp += lpCoeff(fc) * (x - lp);
+          const e = k < atkN ? gain * (k / atkN) : env;
+          out[i] += lp * e;
+          ph1 += f1 * invSr; ph2 += inc2;
+          if (k < fcN) fc *= fcMul;
+          if (k >= atkN) env *= envMul;
+        }
+      },
+      dizi(t, midi, dur, gain = 0.19) {
+        const [i0, i1] = rangeFor(t, dur);
+        if (i1 <= i0) return;
+        const freq = midiToFreq(midi);
+        const atkN = Math.max(1, Math.floor(0.022 * sr));
+        const bendN = Math.max(1, Math.floor(0.025 * sr));
+        const susEnd = Math.max(atkN, Math.floor(Math.max(0.03, dur * 0.72) * sr));
+        const relN = Math.max(1, (i1 - i0) - susEnd);
+        const relMul = Math.pow(0.001, 1 / relN);
+        let ph1 = 0, ph2 = 0, lfoPh = 0, relEnv = gain * 0.88;
+        const lfoInc = 5.6 * TWO_PI * invSr;
+        for (let i = i0; i < i1; i++) {
+          const k = i - i0;
+          const vib = 1 + 0.007 * Math.sin(lfoPh);
+          const f = (k < bendN ? freq * (0.988 + 0.012 * (k / bendN)) : freq) * vib;
+          const s = triWave(ph1) + 0.24 * Math.sin(ph2 * TWO_PI);
+          let e;
+          if (k < atkN) e = gain * (k / atkN);
+          else if (k < susEnd) e = gain * (1 - 0.12 * ((k - atkN) / Math.max(1, susEnd - atkN)));
+          else { e = relEnv; relEnv *= relMul; }
+          out[i] += s * e;
+          ph1 += f * invSr; ph2 += f * 2 * invSr; lfoPh += lfoInc;
+        }
+        addNoiseFilt(t, 0.046, gain * 0.22, 'bp', Math.min(5500, freq * 2.5), 0.045);
+      },
+      chime(t, midi, dur, gain = 0.11) {
+        const [i0, i1] = rangeFor(t, dur);
+        if (i1 <= i0) return;
+        const inc1 = midiToFreq(midi) * invSr, inc2 = inc1 * 2;
+        const atkN = Math.max(1, Math.floor(0.004 * sr));
+        const envMul = Math.pow(0.001, 1 / Math.max(1, i1 - i0 - atkN));
+        let ph1 = 0, ph2 = 0, env = gain;
+        for (let i = i0; i < i1; i++) {
+          const k = i - i0;
+          const e = k < atkN ? gain * (k / atkN) : env;
+          out[i] += (Math.sin(ph1 * TWO_PI) + 0.35 * Math.sin(ph2 * TWO_PI)) * e;
+          ph1 += inc1; ph2 += inc2;
+          if (k >= atkN) env *= envMul;
+        }
+      },
+      supersaw(t, midi, dur, gain = 0.095) {
+        const [i0, i1] = rangeFor(t, dur);
+        if (i1 <= i0) return;
+        const freq = midiToFreq(midi);
+        const inc1 = freq * 0.995 * invSr, inc2 = freq * 1.005 * invSr;
+        const atkN = Math.max(1, Math.floor(0.012 * sr));
+        const n = Math.max(1, i1 - i0);
+        const envMul = Math.pow(0.001, 1 / Math.max(1, n - atkN));
+        const fcMul = Math.pow(1150 / 3400, 1 / n);
+        let ph1 = 0, ph2 = 0, fc = 3400, lp = 0, env = gain;
+        for (let i = i0; i < i1; i++) {
+          const k = i - i0;
+          lp += lpCoeff(fc) * ((sawWave(ph1) + sawWave(ph2)) * 0.72 - lp);
+          const e = k < atkN ? gain * (k / atkN) : env;
+          out[i] += lp * e;
+          ph1 += inc1; ph2 += inc2; fc *= fcMul;
+          if (k >= atkN) env *= envMul;
+        }
+      },
+      acidLead(t, midi, dur, gain = 0.19, slideFromMidi = 0) {
+        const [i0, i1] = rangeFor(t, dur);
+        if (i1 <= i0) return;
+        const freq = midiToFreq(midi), startF = slideFromMidi ? midiToFreq(slideFromMidi) : freq;
+        const slideN = (slideFromMidi && slideFromMidi !== midi) ? Math.max(1, Math.floor(Math.min(0.032, dur * 0.4) * sr)) : 0;
+        const fc0 = Math.min(7800, freq * 9.5), fc1 = Math.max(460, freq * 2.1);
+        const fcN = Math.max(1, Math.floor(Math.min(dur, 0.24) * sr));
+        const fcMul = Math.pow(fc1 / fc0, 1 / fcN);
+        const atkN = Math.max(1, Math.floor(0.005 * sr));
+        const susEnd = Math.max(atkN, Math.floor(Math.max(0.014, dur * 0.72) * sr));
+        const relMul = Math.pow(0.001, 1 / Math.max(1, (i1 - i0) - susEnd));
+        let ph1 = 0, ph2 = 0, fc = fc0, lp = 0, relEnv = gain * 0.84;
+        for (let i = i0; i < i1; i++) {
+          const k = i - i0;
+          const f = (slideN && k < slideN) ? startF + (freq - startF) * (k / slideN) : freq;
+          lp += lpCoeff(fc) * (sawWave(ph1) + 0.36 * sqWave(ph2) - lp);
+          let e;
+          if (k < atkN) e = gain * (k / atkN);
+          else if (k < susEnd) e = gain * 0.90;
+          else { e = relEnv; relEnv *= relMul; }
+          out[i] += lp * e;
+          ph1 += f * invSr; ph2 += f * 1.004 * invSr;
+          if (k < fcN) fc *= fcMul;
+        }
+      },
+      chip(t, midi, dur, gain = 0.125) {
+        const [i0, i1] = rangeFor(t, dur);
+        if (i1 <= i0) return;
+        const freq = midiToFreq(midi), inc = freq * invSr;
+        const a = lpCoeff(Math.min(6800, freq * 7));
+        const atkN = Math.max(1, Math.floor(0.003 * sr));
+        const envMul = Math.pow(0.001, 1 / Math.max(1, i1 - i0 - atkN));
+        let ph = 0, lp = 0, env = gain;
+        for (let i = i0; i < i1; i++) {
+          const k = i - i0;
+          lp += a * (sqWave(ph) - lp);
+          const e = k < atkN ? gain * (k / atkN) : env;
+          out[i] += lp * e;
+          ph += inc;
+          if (k >= atkN) env *= envMul;
+        }
+      },
+      piano(t, midi, dur, gain = 0.21) {
+        const [i0, i1] = rangeFor(t, dur);
+        if (i1 <= i0) return;
+        const freq = midiToFreq(midi);
+        const inc1 = freq * invSr, inc2 = freq * 2.001 * invSr, inc3 = freq * 0.999 * invSr;
+        const fc0 = Math.min(7600, freq * 8.5), fc1 = Math.max(480, freq * 2.0);
+        const fcN = Math.max(1, Math.floor(Math.min(dur, 0.26) * sr));
+        const fcMul = Math.pow(fc1 / fc0, 1 / fcN);
+        const atkN = Math.max(1, Math.floor(0.004 * sr));
+        const envMul = Math.pow(0.001, 1 / Math.max(1, i1 - i0 - atkN));
+        let ph1 = 0, ph2 = 0, ph3 = 0, fc = fc0, lp = 0, env = gain;
+        for (let i = i0; i < i1; i++) {
+          const k = i - i0;
+          const x = triWave(ph1) + 0.34 * Math.sin(ph2 * TWO_PI) + 0.26 * sawWave(ph3);
+          lp += lpCoeff(fc) * (x - lp);
+          const e = k < atkN ? gain * (k / atkN) : env;
+          out[i] += lp * e;
+          ph1 += inc1; ph2 += inc2; ph3 += inc3;
+          if (k < fcN) fc *= fcMul;
+          if (k >= atkN) env *= envMul;
+        }
+      },
+      strings(t, midi, dur, gain = 0.145) {
+        const [i0, i1] = rangeFor(t, dur);
+        if (i1 <= i0) return;
+        const freq = midiToFreq(midi);
+        const a = lpCoeff(Math.min(4800, freq * 5.2));
+        const atkN = Math.max(1, Math.floor(Math.min(0.028, dur * 0.25) * sr));
+        const susEnd = Math.max(atkN, Math.floor(Math.max(0.03, dur * 0.76) * sr));
+        const relMul = Math.pow(0.001, 1 / Math.max(1, (i1 - i0) - susEnd));
+        const lfoInc = 5.6 * TWO_PI * invSr;
+        let ph1 = 0, ph2 = 0, lfoPh = 0, lp = 0, relEnv = gain * 0.88;
+        for (let i = i0; i < i1; i++) {
+          const k = i - i0;
+          const vib = 1 + 0.006 * Math.sin(lfoPh);
+          const x = (sawWave(ph1) + sawWave(ph2)) * 0.65;
+          lp += a * (x - lp);
+          let e;
+          if (k < atkN) e = gain * (k / atkN);
+          else if (k < susEnd) e = gain * 0.92;
+          else { e = relEnv; relEnv *= relMul; }
+          out[i] += lp * e;
+          ph1 += freq * 0.996 * vib * invSr; ph2 += freq * 1.004 * vib * invSr; lfoPh += lfoInc;
+        }
+      },
+      koto(t, midi, dur, gain = 0.20) {
+        const effDur = Math.max(0.06, dur);
+        const [i0, i1] = rangeFor(t, effDur);
+        if (i1 <= i0) return;
+        const freq = midiToFreq(midi), inc2 = freq * 3.0 * invSr;
+        const bendN = Math.max(1, Math.floor(0.011 * sr));
+        const fc0 = Math.min(8600, freq * 10.5), fc1 = Math.max(520, freq * 1.9);
+        const fcN = Math.max(1, Math.floor(Math.min(effDur, 0.16) * sr));
+        const fcMul = Math.pow(fc1 / fc0, 1 / fcN);
+        const atkN = Math.max(1, Math.floor(0.003 * sr));
+        const envMul = Math.pow(0.001, 1 / Math.max(1, i1 - i0 - atkN));
+        let ph1 = 0, ph2 = 0, fc = fc0, lp = 0, env = gain;
+        for (let i = i0; i < i1; i++) {
+          const k = i - i0;
+          const f1 = k < bendN ? freq * (1.028 - 0.028 * (k / bendN)) : freq;
+          lp += lpCoeff(fc) * (sawWave(ph1) + 0.28 * triWave(ph2) - lp);
+          const e = k < atkN ? gain * (k / atkN) : env;
+          out[i] += lp * e;
+          ph1 += f1 * invSr; ph2 += inc2;
+          if (k < fcN) fc *= fcMul;
+          if (k >= atkN) env *= envMul;
+        }
+        addNoiseFilt(t, 0.018, gain * 0.28, 'bp', Math.min(6200, freq * 4.2), 0.016);
+      },
+      orientalLead(t, midi, dur, gain = 0.19, slideFromMidi = 0) {
+        const [i0, i1] = rangeFor(t, dur);
+        if (i1 <= i0) return;
+        const freq = midiToFreq(midi), startF = slideFromMidi ? midiToFreq(slideFromMidi) : freq;
+        const slideN = (slideFromMidi && slideFromMidi !== midi) ? Math.max(1, Math.floor(Math.min(0.036, dur * 0.35) * sr)) : 0;
+        const fc0 = Math.min(8200, freq * 8.5), fc1 = Math.max(880, freq * 3.0);
+        const fcN = Math.max(1, Math.floor(Math.min(dur, 0.28) * sr));
+        const fcMul = Math.pow(fc1 / fc0, 1 / fcN);
+        const atkN = Math.max(1, Math.floor(0.006 * sr));
+        const susEnd = Math.max(atkN, Math.floor(Math.max(0.018, dur * 0.74) * sr));
+        const relMul = Math.pow(0.001, 1 / Math.max(1, (i1 - i0) - susEnd));
+        const vibDepth = dur > 0.16 ? 0.0055 : 0;
+        const lfoInc = 5.8 * TWO_PI * invSr;
+        let ph1 = 0, ph2 = 0, ph3 = 0, lfoPh = 0, fc = fc0, lp = 0, relEnv = gain * 0.86;
+        for (let i = i0; i < i1; i++) {
+          const k = i - i0;
+          const baseF = (slideN && k < slideN) ? startF + (freq - startF) * (k / slideN) : freq;
+          const vib = vibDepth ? (1 + vibDepth * Math.sin(lfoPh)) : 1;
+          const f = baseF * vib;
+          const x = (sawWave(ph1) + 0.85 * sawWave(ph2) + 0.24 * triWave(ph3)) * 0.62;
+          lp += lpCoeff(fc) * (x - lp);
+          let e;
+          if (k < atkN) e = gain * (k / atkN);
+          else if (k < susEnd) e = gain * 0.90;
+          else { e = relEnv; relEnv *= relMul; }
+          out[i] += lp * e;
+          ph1 += f * 0.996 * invSr; ph2 += f * 1.004 * invSr; ph3 += f * 2.0 * invSr;
+          if (vibDepth) lfoPh += lfoInc;
+          if (k < fcN) fc *= fcMul;
+        }
+      }
+    };
+
+    const sd = 60 / song.bpm / 4;
+    let sliceT = performance.now();
+    for (let step = 0; step < song.totalSteps; step++) {
+      song.composeStep(synth, step, song.leadIn + step * sd, sd);
+      if ((step & 63) === 63 && performance.now() - sliceT > 14) {
+        await new Promise(r => setTimeout(r, 0));
+        sliceT = performance.now();
+      }
+    }
+
+    // 总线软压缩限幅（模拟原 DynamicsCompressor，防爆音且饱满有力）
+    let peak = 0;
+    for (let i = 0; i < totalLen; i++) {
+      const x = out[i];
+      const y = x > 0.35 || x < -0.35 ? Math.tanh(x * 1.12) * 0.92 : x * 1.03;
+      out[i] = y;
+      const ay = y < 0 ? -y : y;
+      if (ay > peak) peak = ay;
+    }
+    if (peak > 0.94) {
+      const norm = 0.92 / peak;
+      for (let i = 0; i < totalLen; i++) out[i] *= norm;
+    }
+
+    const buf = audio.ctx.createBuffer(1, totalLen, sr);
+    buf.getChannelData(0).set(out);
+    return buf;
+  }
+
   async function ensureSongAudioBuffer(song) {
+    if (!song) return null;
     if (song.audioBuffer) {
       touchSongAudioLRU(song);
       return song.audioBuffer;
     }
-    audio.ensure();
-    if (song.isCustom && song.audioId) {
-      const rec = await PulseStorage.loadAudioBlob(song.audioId);
-      if (rec && rec.arrayBuffer) {
-        // slice(0) 避免 decodeAudioData 消耗掉原 ArrayBuffer
-        song.audioBuffer = await audio.decodeAudioDataSafe(rec.arrayBuffer);
-        song.duration = song.audioBuffer.duration;
-        touchSongAudioLRU(song);
-        return song.audioBuffer;
-      }
-      showToast('未找到本地音频缓存，请重新导入音频');
-      return null;
+    if (songAudioPending.has(song.id)) {
+      return songAudioPending.get(song.id);
     }
-    // 内置曲目离线渲染
-    const sr = 22050;
-    const octx = new OfflineAudioContext(1, Math.ceil(sr * song.duration), sr);
-    const comp = octx.createDynamicsCompressor();
-    comp.threshold.value = -10; comp.ratio.value = 4; comp.connect(octx.destination);
-    const nBuf = octx.createBuffer(1, Math.floor(sr * 0.4), sr);
-    const nd = nBuf.getChannelData(0);
-    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    const sd = 60 / song.bpm / 4;
-    const synth = {
-      kick(t, gain = 0.72) {
-        const o = octx.createOscillator(), g = octx.createGain();
-        o.type = 'sine'; o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.11);
-        g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-        o.connect(g).connect(comp); o.start(t); o.stop(t + 0.23);
-      },
-      snare(t, gain = 0.34) {
-        const s = octx.createBufferSource(); s.buffer = nBuf;
-        const hp = octx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500;
-        const g = octx.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-        s.connect(hp).connect(g).connect(comp); s.start(t); s.stop(t + 0.13);
-        const o = octx.createOscillator(), og = octx.createGain();
-        o.type = 'triangle'; o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(105, t + 0.06);
-        og.gain.setValueAtTime(gain * 0.55, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
-        o.connect(og).connect(comp); o.start(t); o.stop(t + 0.09);
-      },
-      hat(t, gain = 0.1) {
-        const s = octx.createBufferSource(); s.buffer = nBuf;
-        const hp = octx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6200;
-        const g = octx.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.036);
-        s.connect(hp).connect(g).connect(comp); s.start(t); s.stop(t + 0.04);
-      },
-      bass(t, midi, dur, gain = 0.24) {
-        const o = octx.createOscillator(), lp = octx.createBiquadFilter(), g = octx.createGain();
-        o.type = 'sawtooth'; o.frequency.setValueAtTime(midiToFreq(midi), t);
-        lp.type = 'lowpass'; lp.frequency.setValueAtTime(780, t); lp.frequency.exponentialRampToValueAtTime(220, t + dur);
-        g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        o.connect(lp).connect(g).connect(comp); o.start(t); o.stop(t + dur + 0.01);
-      },
-      lead(t, midi, dur, type = 'triangle', gain = 0.2) {
-        const o = octx.createOscillator(), g = octx.createGain();
-        o.type = type; o.frequency.setValueAtTime(midiToFreq(midi), t);
-        g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(gain, t + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        o.connect(g).connect(comp); o.start(t); o.stop(t + dur + 0.01);
-      },
-      pluck(t, midi, dur, gain = 0.12) {
-        const o = octx.createOscillator(), lp = octx.createBiquadFilter(), g = octx.createGain();
-        o.type = 'sawtooth'; o.frequency.setValueAtTime(midiToFreq(midi), t);
-        lp.type = 'lowpass'; lp.frequency.setValueAtTime(3000, t); lp.frequency.exponentialRampToValueAtTime(520, t + dur);
-        g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        o.connect(lp).connect(g).connect(comp); o.start(t); o.stop(t + dur + 0.01);
-      },
-      pad(t, midi, dur, gain = 0.06) {
-        const o = octx.createOscillator(), g = octx.createGain();
-        o.type = 'sine'; o.frequency.setValueAtTime(midiToFreq(midi), t);
-        g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(gain, t + 0.07);
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        o.connect(g).connect(comp); o.start(t); o.stop(t + dur + 0.02);
-      },
-      guzheng(t, midi, dur, gain = 0.21) {
-        const freq = midiToFreq(midi);
-        const o1 = octx.createOscillator(), o2 = octx.createOscillator();
-        const flt = octx.createBiquadFilter(), g = octx.createGain();
-        o1.type = 'sawtooth'; o2.type = 'triangle';
-        o1.frequency.setValueAtTime(freq * 1.012, t);
-        o1.frequency.exponentialRampToValueAtTime(freq, t + 0.016);
-        o2.frequency.setValueAtTime(freq * 2.003, t);
-        flt.type = 'lowpass'; flt.Q.value = 2.6;
-        flt.frequency.setValueAtTime(Math.min(7200, freq * 8.5), t);
-        flt.frequency.exponentialRampToValueAtTime(Math.max(420, freq * 1.8), t + Math.min(dur, 0.36));
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(gain, t + 0.005);
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        const g2 = octx.createGain(); g2.gain.value = 0.38;
-        o1.connect(flt); o2.connect(g2).connect(flt);
-        flt.connect(g).connect(comp);
-        o1.start(t); o2.start(t); o1.stop(t + dur + 0.015); o2.stop(t + dur + 0.015);
-      },
-      dizi(t, midi, dur, gain = 0.19) {
-        const freq = midiToFreq(midi);
-        const o1 = octx.createOscillator(), o2 = octx.createOscillator();
-        const lfo = octx.createOscillator(), lfoG = octx.createGain();
-        const g = octx.createGain(), g2 = octx.createGain();
-        o1.type = 'triangle'; o2.type = 'sine';
-        o1.frequency.setValueAtTime(freq * 0.988, t);
-        o1.frequency.exponentialRampToValueAtTime(freq, t + 0.025);
-        o2.frequency.setValueAtTime(freq * 2, t);
-        lfo.frequency.value = 5.6; lfoG.gain.value = freq * 0.007;
-        lfo.connect(lfoG); lfoG.connect(o1.frequency); lfoG.connect(o2.frequency);
-        g2.gain.value = 0.24;
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(gain, t + 0.022);
-        g.gain.setValueAtTime(gain * 0.88, t + Math.max(0.03, dur * 0.72));
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        o1.connect(g); o2.connect(g2).connect(g); g.connect(comp);
-        o1.start(t); o2.start(t); lfo.start(t);
-        o1.stop(t + dur + 0.02); o2.stop(t + dur + 0.02); lfo.stop(t + dur + 0.02);
-        const br = octx.createBufferSource(); br.buffer = nBuf;
-        const bp = octx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = Math.min(5500, freq * 2.5); bp.Q.value = 3.0;
-        const bg = octx.createGain();
-        bg.gain.setValueAtTime(gain * 0.22, t); bg.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
-        br.connect(bp).connect(bg).connect(comp); br.start(t); br.stop(t + 0.05);
-      },
-      taiko(t, gain = 0.62, pitch = 118) {
-        const o = octx.createOscillator(), g = octx.createGain();
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(pitch * 1.85, t);
-        o.frequency.exponentialRampToValueAtTime(pitch * 0.54, t + 0.16);
-        g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-        o.connect(g).connect(comp); o.start(t); o.stop(t + 0.30);
-        const s = octx.createBufferSource(); s.buffer = nBuf;
-        const bp = octx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 920; bp.Q.value = 1.4;
-        const sg = octx.createGain(); sg.gain.setValueAtTime(gain * 0.32, t); sg.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
-        s.connect(bp).connect(sg).connect(comp); s.start(t); s.stop(t + 0.07);
-      },
-      woodblock(t, gain = 0.16, freq = 1480) {
-        const o = octx.createOscillator(), g = octx.createGain();
-        o.type = 'sine'; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * 0.88, t + 0.032);
-        g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.042);
-        o.connect(g).connect(comp); o.start(t); o.stop(t + 0.048);
-      },
-      chime(t, midi, dur, gain = 0.11) {
-        const freq = midiToFreq(midi);
-        const o1 = octx.createOscillator(), o2 = octx.createOscillator(), g = octx.createGain(), g2 = octx.createGain();
-        o1.type = 'sine'; o2.type = 'sine';
-        o1.frequency.setValueAtTime(freq, t); o2.frequency.setValueAtTime(freq * 2.0, t);
-        g2.gain.value = 0.35;
-        g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(gain, t + 0.004);
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        o1.connect(g); o2.connect(g2).connect(g); g.connect(comp);
-        o1.start(t); o2.start(t); o1.stop(t + dur + 0.015); o2.stop(t + dur + 0.015);
-      },
-      supersaw(t, midi, dur, gain = 0.095) {
-        const freq = midiToFreq(midi);
-        const o1 = octx.createOscillator(), o2 = octx.createOscillator();
-        const lp = octx.createBiquadFilter(), g = octx.createGain();
-        o1.type = 'sawtooth'; o2.type = 'sawtooth';
-        o1.frequency.setValueAtTime(freq * 0.995, t); o2.frequency.setValueAtTime(freq * 1.005, t);
-        lp.type = 'lowpass'; lp.frequency.setValueAtTime(3400, t); lp.frequency.exponentialRampToValueAtTime(1150, t + dur);
-        g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(gain, t + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        o1.connect(lp); o2.connect(lp); lp.connect(g).connect(comp);
-        o1.start(t); o2.start(t); o1.stop(t + dur + 0.015); o2.stop(t + dur + 0.015);
-      },
-      hardKick(t, gain = 0.80) {
-        const o = octx.createOscillator(), g = octx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(215, t);
-        o.frequency.exponentialRampToValueAtTime(48, t + 0.085);
-        o.frequency.exponentialRampToValueAtTime(36, t + 0.19);
-        g.gain.setValueAtTime(gain, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.21);
-        o.connect(g).connect(comp); o.start(t); o.stop(t + 0.22);
-        const clk = octx.createOscillator(), cg = octx.createGain();
-        clk.type = 'triangle';
-        clk.frequency.setValueAtTime(1450, t);
-        clk.frequency.exponentialRampToValueAtTime(260, t + 0.014);
-        cg.gain.setValueAtTime(gain * 0.34, t);
-        cg.gain.exponentialRampToValueAtTime(0.001, t + 0.018);
-        clk.connect(cg).connect(comp); clk.start(t); clk.stop(t + 0.02);
-      },
-      acidLead(t, midi, dur, gain = 0.19, slideFromMidi = 0) {
-        const freq = midiToFreq(midi);
-        const startF = slideFromMidi ? midiToFreq(slideFromMidi) : freq;
-        const o1 = octx.createOscillator(), o2 = octx.createOscillator();
-        const flt = octx.createBiquadFilter(), g = octx.createGain(), g2 = octx.createGain();
-        o1.type = 'sawtooth'; o2.type = 'square';
-        o1.frequency.setValueAtTime(startF, t);
-        o2.frequency.setValueAtTime(startF * 1.004, t);
-        if (slideFromMidi && slideFromMidi !== midi) {
-          o1.frequency.exponentialRampToValueAtTime(freq, t + Math.min(0.032, dur * 0.4));
-          o2.frequency.exponentialRampToValueAtTime(freq * 1.004, t + Math.min(0.032, dur * 0.4));
+    const task = (async () => {
+      audio.ensure();
+      if (song.isCustom && song.audioId) {
+        const rec = await PulseStorage.loadAudioBlob(song.audioId);
+        if (rec && rec.arrayBuffer) {
+          song.audioBuffer = await audio.decodeAudioDataSafe(rec.arrayBuffer);
+          song.duration = song.audioBuffer.duration;
+          touchSongAudioLRU(song);
+          return song.audioBuffer;
         }
-        flt.type = 'lowpass'; flt.Q.value = 5.2;
-        flt.frequency.setValueAtTime(Math.min(7800, freq * 9.5), t);
-        flt.frequency.exponentialRampToValueAtTime(Math.max(460, freq * 2.1), t + Math.min(dur, 0.24));
-        g2.gain.value = 0.36;
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(gain, t + 0.005);
-        g.gain.setValueAtTime(gain * 0.84, t + Math.max(0.014, dur * 0.72));
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        o1.connect(flt); o2.connect(g2).connect(flt); flt.connect(g).connect(comp);
-        o1.start(t); o2.start(t); o1.stop(t + dur + 0.015); o2.stop(t + dur + 0.015);
-      },
-      chip(t, midi, dur, gain = 0.125) {
-        const freq = midiToFreq(midi);
-        const o = octx.createOscillator(), lp = octx.createBiquadFilter(), g = octx.createGain();
-        o.type = 'square'; o.frequency.setValueAtTime(freq, t);
-        lp.type = 'lowpass'; lp.frequency.setValueAtTime(Math.min(6800, freq * 7), t);
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(gain, t + 0.003);
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        o.connect(lp).connect(g).connect(comp);
-        o.start(t); o.stop(t + dur + 0.01);
-      },
-      clap(t, gain = 0.27) {
-        [0, 0.011, 0.022].forEach((dt, idx) => {
-          const s = octx.createBufferSource(); s.buffer = nBuf;
-          const bp = octx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1480; bp.Q.value = 1.6;
-          const g = octx.createGain();
-          const d = idx === 2 ? 0.11 : 0.028;
-          g.gain.setValueAtTime(gain * (idx === 2 ? 1.0 : 0.65), t + dt);
-          g.gain.exponentialRampToValueAtTime(0.001, t + dt + d);
-          s.connect(bp).connect(g).connect(comp);
-          s.start(t + dt); s.stop(t + dt + d + 0.01);
-        });
-      },
-      crash(t, dur = 0.72, gain = 0.14) {
-        const s = octx.createBufferSource(); s.buffer = nBuf; s.loop = true;
-        const hp = octx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 4600;
-        const g = octx.createGain();
-        g.gain.setValueAtTime(gain, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        s.connect(hp).connect(g).connect(comp);
-        s.start(t); s.stop(t + dur + 0.02);
-      },
-      piano(t, midi, dur, gain = 0.21) {
-        const freq = midiToFreq(midi);
-        const o1 = octx.createOscillator(), o2 = octx.createOscillator(), o3 = octx.createOscillator();
-        const flt = octx.createBiquadFilter(), g = octx.createGain(), g2 = octx.createGain(), g3 = octx.createGain();
-        o1.type = 'triangle'; o2.type = 'sine'; o3.type = 'sawtooth';
-        o1.frequency.setValueAtTime(freq, t);
-        o2.frequency.setValueAtTime(freq * 2.001, t);
-        o3.frequency.setValueAtTime(freq * 0.999, t);
-        flt.type = 'lowpass';
-        flt.frequency.setValueAtTime(Math.min(7600, freq * 8.5), t);
-        flt.frequency.exponentialRampToValueAtTime(Math.max(480, freq * 2.0), t + Math.min(dur, 0.26));
-        g2.gain.value = 0.34; g3.gain.value = 0.26;
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(gain, t + 0.004);
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        o1.connect(flt); o2.connect(g2).connect(flt); o3.connect(g3).connect(flt);
-        flt.connect(g).connect(comp);
-        o1.start(t); o2.start(t); o3.start(t);
-        o1.stop(t + dur + 0.015); o2.stop(t + dur + 0.015); o3.stop(t + dur + 0.015);
-      },
-      strings(t, midi, dur, gain = 0.145) {
-        const freq = midiToFreq(midi);
-        const o1 = octx.createOscillator(), o2 = octx.createOscillator();
-        const lfo = octx.createOscillator(), lfoG = octx.createGain();
-        const flt = octx.createBiquadFilter(), g = octx.createGain();
-        o1.type = 'sawtooth'; o2.type = 'sawtooth';
-        o1.frequency.setValueAtTime(freq * 0.996, t); o2.frequency.setValueAtTime(freq * 1.004, t);
-        lfo.frequency.value = 5.6; lfoG.gain.value = freq * 0.006;
-        lfo.connect(lfoG); lfoG.connect(o1.frequency); lfoG.connect(o2.frequency);
-        flt.type = 'lowpass'; flt.Q.value = 1.4;
-        flt.frequency.setValueAtTime(Math.min(4800, freq * 5.2), t);
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(gain, t + Math.min(0.028, dur * 0.25));
-        g.gain.setValueAtTime(gain * 0.88, t + Math.max(0.03, dur * 0.76));
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        o1.connect(flt); o2.connect(flt); flt.connect(g).connect(comp);
-        o1.start(t); o2.start(t); lfo.start(t);
-        o1.stop(t + dur + 0.02); o2.stop(t + dur + 0.02); lfo.stop(t + dur + 0.02);
-      },
-      koto(t, midi, dur, gain = 0.20) {
-        const freq = midiToFreq(midi);
-        const o1 = octx.createOscillator(), o2 = octx.createOscillator();
-        const flt = octx.createBiquadFilter(), g = octx.createGain(), g2 = octx.createGain();
-        o1.type = 'sawtooth'; o2.type = 'triangle';
-        o1.frequency.setValueAtTime(freq * 1.028, t);
-        o1.frequency.exponentialRampToValueAtTime(freq, t + 0.011);
-        o2.frequency.setValueAtTime(freq * 3.0, t);
-        flt.type = 'lowpass'; flt.Q.value = 3.2;
-        flt.frequency.setValueAtTime(Math.min(8600, freq * 10.5), t);
-        flt.frequency.exponentialRampToValueAtTime(Math.max(520, freq * 1.9), t + Math.min(dur, 0.16));
-        g2.gain.value = 0.28;
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(gain, t + 0.003);
-        g.gain.exponentialRampToValueAtTime(0.001, t + Math.max(0.055, dur));
-        o1.connect(flt); o2.connect(g2).connect(flt);
-        flt.connect(g).connect(comp);
-        o1.start(t); o2.start(t);
-        o1.stop(t + Math.max(0.06, dur) + 0.015); o2.stop(t + Math.max(0.06, dur) + 0.015);
-        const p = octx.createBufferSource(); p.buffer = nBuf;
-        const bp = octx.createBiquadFilter(); bp.type = 'bandpass';
-        bp.frequency.value = Math.min(6200, freq * 4.2); bp.Q.value = 2.4;
-        const pg = octx.createGain();
-        pg.gain.setValueAtTime(gain * 0.28, t);
-        pg.gain.exponentialRampToValueAtTime(0.001, t + 0.016);
-        p.connect(bp).connect(pg).connect(comp); p.start(t); p.stop(t + 0.02);
-      },
-      orientalLead(t, midi, dur, gain = 0.19, slideFromMidi = 0) {
-        const freq = midiToFreq(midi);
-        const startF = slideFromMidi ? midiToFreq(slideFromMidi) : freq;
-        const o1 = octx.createOscillator(), o2 = octx.createOscillator(), o3 = octx.createOscillator();
-        const lfo = octx.createOscillator(), lfoG = octx.createGain();
-        const flt = octx.createBiquadFilter(), g = octx.createGain(), g2 = octx.createGain(), g3 = octx.createGain();
-        o1.type = 'sawtooth'; o2.type = 'sawtooth'; o3.type = 'triangle';
-        o1.frequency.setValueAtTime(startF * 0.996, t);
-        o2.frequency.setValueAtTime(startF * 1.004, t);
-        o3.frequency.setValueAtTime(startF * 2.0, t);
-        if (slideFromMidi && slideFromMidi !== midi) {
-          const slideT = Math.min(0.036, dur * 0.35);
-          o1.frequency.exponentialRampToValueAtTime(freq * 0.996, t + slideT);
-          o2.frequency.exponentialRampToValueAtTime(freq * 1.004, t + slideT);
-          o3.frequency.exponentialRampToValueAtTime(freq * 2.0, t + slideT);
-        }
-        lfo.frequency.value = 5.8;
-        lfoG.gain.value = dur > 0.16 ? freq * 0.0055 : 0;
-        lfo.connect(lfoG); lfoG.connect(o1.frequency); lfoG.connect(o2.frequency);
-        flt.type = 'lowpass'; flt.Q.value = 2.4;
-        flt.frequency.setValueAtTime(Math.min(8200, freq * 8.5), t);
-        flt.frequency.exponentialRampToValueAtTime(Math.max(880, freq * 3.0), t + Math.min(dur, 0.28));
-        g2.gain.value = 0.85; g3.gain.value = 0.24;
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(gain, t + 0.006);
-        g.gain.setValueAtTime(gain * 0.86, t + Math.max(0.018, dur * 0.74));
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        o1.connect(flt); o2.connect(g2).connect(flt); o3.connect(g3).connect(flt);
-        flt.connect(g).connect(comp);
-        o1.start(t); o2.start(t); o3.start(t); lfo.start(t);
-        o1.stop(t + dur + 0.02); o2.stop(t + dur + 0.02); o3.stop(t + dur + 0.02); lfo.stop(t + dur + 0.02);
-      },
-      bounceBass(t, midi, dur, gain = 0.25) {
-        const freq = midiToFreq(midi);
-        const o1 = octx.createOscillator(), o2 = octx.createOscillator();
-        const lp = octx.createBiquadFilter(), g = octx.createGain(), g2 = octx.createGain();
-        o1.type = 'sawtooth'; o2.type = 'sine';
-        o1.frequency.setValueAtTime(freq, t);
-        o2.frequency.setValueAtTime(freq * 0.5, t);
-        lp.type = 'lowpass'; lp.Q.value = 2.2;
-        lp.frequency.setValueAtTime(1650, t);
-        lp.frequency.exponentialRampToValueAtTime(240, t + Math.min(dur, 0.14));
-        g2.gain.value = 0.55;
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(gain, t + 0.004);
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        o1.connect(lp).connect(g).connect(comp);
-        o2.connect(g2).connect(g);
-        o1.start(t); o2.start(t);
-        o1.stop(t + dur + 0.015); o2.stop(t + dur + 0.015);
+        showToast('未找到本地音频缓存，请重新导入音频');
+        return null;
       }
-    };
-    for (let step = 0; step < song.totalSteps; step++) song.composeStep(synth, step, song.leadIn + step * sd, sd);
-    song.audioBuffer = await octx.startRendering();
-    touchSongAudioLRU(song);
-    return song.audioBuffer;
+      song.audioBuffer = await renderBuiltInSongFast(song);
+      touchSongAudioLRU(song);
+      return song.audioBuffer;
+    })();
+    songAudioPending.set(song.id, task);
+    try {
+      return await task;
+    } finally {
+      if (songAudioPending.get(song.id) === task) songAudioPending.delete(song.id);
+    }
   }
 
   /* ==================== 5. 谱面转换、自动分析与内置曲库 ==================== */
@@ -19558,6 +19719,147 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     for (const c of chunks) { out.set(c, pos); pos += c.length; }
     return out;
   }
+
+  // v0.7.1b: 零拷贝 Blob 拼接式 ZIP 打包器（专供含大量音频的完整备份，避免 iOS 双倍峰值内存）
+  function buildZipStoreBlob(entries) {
+    const enc = new TextEncoder();
+    const chunks = [];
+    const central = [];
+    let offset = 0;
+    const now = new Date();
+    const dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((Math.floor(now.getSeconds() / 2)) & 31);
+    const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+    for (const e of entries) {
+      const nameBytes = enc.encode(e.name);
+      const data = e.data instanceof Uint8Array ? e.data : new Uint8Array(e.data);
+      if (offset + 30 + nameBytes.length + data.length > 0xFFFFFF00) {
+        throw new Error('备份总体积超过标准 ZIP 4GB 上限');
+      }
+      const crc = crc32Of(data);
+      const local = new DataView(new ArrayBuffer(30));
+      local.setUint32(0, 0x04034b50, true);
+      local.setUint16(4, 20, true);
+      local.setUint16(6, 0x0800, true);
+      local.setUint16(8, 0, true);
+      local.setUint16(10, dosTime, true);
+      local.setUint16(12, dosDate, true);
+      local.setUint32(14, crc, true);
+      local.setUint32(18, data.length, true);
+      local.setUint32(22, data.length, true);
+      local.setUint16(26, nameBytes.length, true);
+      local.setUint16(28, 0, true);
+      chunks.push(new Uint8Array(local.buffer), nameBytes, data);
+      central.push({ nameBytes, crc, size: data.length, offset });
+      offset += 30 + nameBytes.length + data.length;
+    }
+    const cdStart = offset;
+    for (const c of central) {
+      const cd = new DataView(new ArrayBuffer(46));
+      cd.setUint32(0, 0x02014b50, true);
+      cd.setUint16(4, 20, true);
+      cd.setUint16(6, 20, true);
+      cd.setUint16(8, 0x0800, true);
+      cd.setUint16(10, 0, true);
+      cd.setUint16(12, dosTime, true);
+      cd.setUint16(14, dosDate, true);
+      cd.setUint32(16, c.crc, true);
+      cd.setUint32(20, c.size, true);
+      cd.setUint32(24, c.size, true);
+      cd.setUint16(28, c.nameBytes.length, true);
+      cd.setUint32(42, c.offset, true);
+      chunks.push(new Uint8Array(cd.buffer), c.nameBytes);
+      offset += 46 + c.nameBytes.length;
+    }
+    const eocd = new DataView(new ArrayBuffer(22));
+    eocd.setUint32(0, 0x06054b50, true);
+    eocd.setUint16(8, central.length, true);
+    eocd.setUint16(10, central.length, true);
+    eocd.setUint32(12, offset - cdStart, true);
+    eocd.setUint32(16, cdStart, true);
+    chunks.push(new Uint8Array(eocd.buffer));
+    return new Blob(chunks, { type: 'application/zip' });
+  }
+
+  // v0.7.1b: 基于 Blob.slice() 的流式随机读取 ZIP 索引与单条目提取（大备份包在 iOS 上极低内存占用）
+  async function readZipIndexFromBlob(file) {
+    const fileSize = file.size || 0;
+    if (fileSize < 22) throw new Error('ZIP 文件过小');
+    const tailLen = Math.min(fileSize, 65557);
+    const tailStart = fileSize - tailLen;
+    const tailAb = await file.slice(tailStart, fileSize).arrayBuffer();
+    const tailDv = new DataView(tailAb);
+    let eocdRel = -1;
+    for (let i = tailLen - 22; i >= 0; i--) {
+      if (tailDv.getUint32(i, true) === 0x06054b50) { eocdRel = i; break; }
+    }
+    if (eocdRel < 0) throw new Error('非有效 ZIP 压缩包');
+    const totalEntries = tailDv.getUint16(eocdRel + 10, true);
+    const cdSize = tailDv.getUint32(eocdRel + 12, true);
+    const cdOffset = tailDv.getUint32(eocdRel + 16, true);
+    if (cdOffset + cdSize > fileSize) throw new Error('ZIP 目录区损坏');
+    const cdAb = await file.slice(cdOffset, cdOffset + cdSize).arrayBuffer();
+    const cdBytes = new Uint8Array(cdAb);
+    const cdDv = new DataView(cdAb);
+    const decUtf8 = new TextDecoder('utf-8');
+    const entries = [];
+    let ptr = 0;
+    for (let i = 0; i < totalEntries && ptr + 46 <= cdBytes.length; i++) {
+      if (cdDv.getUint32(ptr, true) !== 0x02014b50) break;
+      const flags = cdDv.getUint16(ptr + 8, true);
+      const method = cdDv.getUint16(ptr + 10, true);
+      const compSize = cdDv.getUint32(ptr + 20, true);
+      const uncompSize = cdDv.getUint32(ptr + 24, true);
+      const nameLen = cdDv.getUint16(ptr + 28, true);
+      const extraLen = cdDv.getUint16(ptr + 30, true);
+      const commentLen = cdDv.getUint16(ptr + 32, true);
+      const localOff = cdDv.getUint32(ptr + 42, true);
+      const nameBytes = cdBytes.subarray(ptr + 46, ptr + 46 + nameLen);
+      const rawName = (flags & 0x0800) ? decUtf8.decode(nameBytes) : decodeBytesText(nameBytes);
+      const name = rawName.replace(/\\/g, '/');
+      ptr += 46 + nameLen + extraLen + commentLen;
+      if (name.endsWith('/')) continue;
+      entries.push({ name, lowerName: name.toLowerCase(), method, compSize, uncompSize, localOff });
+    }
+    return entries;
+  }
+
+  async function readZipEntryFromBlob(file, entry) {
+    const lhAb = await file.slice(entry.localOff, entry.localOff + 30).arrayBuffer();
+    const lhDv = new DataView(lhAb);
+    if (lhDv.byteLength < 30 || lhDv.getUint32(0, true) !== 0x04034b50) {
+      throw new Error(`ZIP 条目损坏：${entry.name}`);
+    }
+    const lNameLen = lhDv.getUint16(26, true);
+    const lExtraLen = lhDv.getUint16(28, true);
+    const dataStart = entry.localOff + 30 + lNameLen + lExtraLen;
+    const payloadAb = await file.slice(dataStart, dataStart + entry.compSize).arrayBuffer();
+    if (entry.method === 0) return new Uint8Array(payloadAb);
+    if (entry.method === 8) return await decompressDeflateRaw(new Uint8Array(payloadAb));
+    throw new Error(`不支持的 ZIP 压缩方式 (${entry.method})：${entry.name}`);
+  }
+
+  function dataUrlToBytesAndMime(dataUrl) {
+    if (typeof dataUrl !== 'string') return null;
+    const m = /^data:([^;,]+)?(;base64)?,([\s\S]*)$/i.exec(dataUrl);
+    if (!m) return null;
+    const mimeType = (m[1] || 'image/jpeg').toLowerCase();
+    const isB64 = !!m[2];
+    const raw = isB64 ? atob(m[3]) : decodeURIComponent(m[3]);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    return { bytes, mimeType };
+  }
+
+  function bytesToDataUrl(u8, mimeType = 'image/jpeg') {
+    const CHUNK = 0x4000;
+    let bin = '';
+    for (let i = 0; i < u8.length; i += CHUNK) {
+      const sub = u8.subarray(i, Math.min(u8.length, i + CHUNK));
+      bin += String.fromCharCode.apply(null, sub);
+    }
+    return `data:${mimeType};base64,${btoa(bin)}`;
+  }
+
   function downloadBytesAsFile(bytes, fileName, mime = 'application/octet-stream') {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([bytes], { type: mime }));
@@ -21791,17 +22093,30 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     if (sw) sw.classList.toggle('on', settings.previewEnabled !== false);
   }
 
+  const BUILTIN_DROP_BARS = {
+    crimson_fold: 22,
+    astral_requiem: 16,
+    prism_horizon: 12,
+    chrono_pulse: 16,
+    velocity_core: 16
+  };
+
   function findDropPreviewRange(song, buf) {
     if (song._previewRange && song._previewRange.bpm === song.bpm) return song._previewRange;
     const dur = buf.duration || song.duration || 30;
     let start = Math.max(0, Math.min(dur - 8, dur * 0.30));
-    try {
-      const struct = analyzeSongStructure(buf, song.bpm || 128, song.firstBeatOffset || 0);
-      if (struct && Array.isArray(struct.bars) && struct.bars.length) {
-        const dropBar = struct.bars.find(b => b.section === 'drop');
-        if (dropBar && dropBar.startTime < dur - 5) start = dropBar.startTime;
-      }
-    } catch (_) {}
+    if (!song.isCustom && BUILTIN_DROP_BARS[song.id] !== undefined) {
+      const barSec = (60 / (song.bpm || 128)) * 4;
+      start = Math.max(0, Math.min(dur - 8, (song.leadIn || 0) + BUILTIN_DROP_BARS[song.id] * barSec));
+    } else {
+      try {
+        const struct = analyzeSongStructure(buf, song.bpm || 128, song.firstBeatOffset || 0);
+        if (struct && Array.isArray(struct.bars) && struct.bars.length) {
+          const dropBar = struct.bars.find(b => b.section === 'drop');
+          if (dropBar && dropBar.startTime < dur - 5) start = dropBar.startTime;
+        }
+      } catch (_) {}
+    }
     const loopDur = clamp(Math.min(18, dur - start - 0.3), 5, 18);
     song._previewRange = { start, dur: loopDur, bpm: song.bpm };
     return song._previewRange;
@@ -23762,10 +24077,10 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     void ov.offsetWidth;
     requestAnimationFrame(() => ov.classList.add('shown'));
 
-    // 故意拉长的仪式感丝滑过渡时长（2400ms 缓动推进 + 220ms 满格定格，可轻触跳过）
-    const LOAD_DURATION_MS = 2400;
+    // 利落丝滑过渡时长（850ms 缓动推进，180ms 后轻触即跳过，音频就绪立刻进入）
+    const LOAD_DURATION_MS = 850;
     const t0 = performance.now();
-    loadingCanSkipAt = t0 + 360;
+    loadingCanSkipAt = t0 + 180;
     let decoded = false, skipped = false;
     const skipPromise = new Promise(r => { loadingSkipResolve = () => { skipped = true; r(); }; });
     const decodePromise = ensureSongAudioBuffer(song)
@@ -23802,9 +24117,9 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     }
 
     fill.style.width = '100%'; pct.textContent = '100%';
-    if (!skipped) await new Promise(r => setTimeout(r, 220));
+    if (!skipped) await new Promise(r => setTimeout(r, 90));
 
-    // 在幕布完全遮罩下平滑切入打歌舞台并初始化谱面，再以 760ms 慢镜头淡出幕布露出轨道与 HUD
+    // 在幕布完全遮罩下平滑切入打歌舞台并初始化谱面，再快速柔滑淡出幕布露出轨道与 HUD
     await startGame(song, mode, 0, false, diff);
     if (menuOv) menuOv.classList.remove('leaving-to-play');
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -23812,7 +24127,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     setTimeout(() => {
       ov.classList.remove('active', 'shown', 'fading');
       loadingRunning = false;
-    }, 780);
+    }, 520);
   }
   onEl('loadingOverlay', 'click', () => {
     if (loadingSkipResolve && performance.now() >= loadingCanSkipAt) loadingSkipResolve();
@@ -23978,35 +24293,352 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
   onEl('swVisualizer', 'click', () => { settings.visualizer = !settings.visualizer; saveSettings(); syncUI(); });
   onEl('swTheme', 'click', () => { settings.theme = settings.theme === 'light' ? 'dark' : 'light'; saveSettings(); syncUI(); });
 
+  let archiveTransferBusy = false;
+  const setArchiveStatus = (frac, text) => {
+    setProgressBarUI('archiveProgress', 'archiveProgressBar', 'archiveProgressText', frac, text);
+  };
+  async function refreshStorageStatsText() {
+    const st = await PulseStorage.getStats();
+    const memSt = getAudioMemStats();
+    const stEl = $id('storageStatsText');
+    if (stEl) stEl.textContent = `本地曲目: ${st.customCount} 首 · 磁盘音频: ${st.audioCount} 个 (${st.mb} MB) · 内存常驻: ${memSt.count} 首 (${memSt.mb} MB)`;
+  }
+  function mergeRecordsSmart(target, incoming) {
+    if (!incoming || typeof incoming !== 'object') return;
+    const clearRank = (ct) => ct === 'AP' ? 2 : (ct === 'FC' ? 1 : 0);
+    for (const [k, rec] of Object.entries(incoming)) {
+      if (!rec || typeof rec !== 'object') continue;
+      const cur = target[k];
+      if (!cur || (rec.score || 0) > (cur.score || 0) ||
+          ((rec.score || 0) === (cur.score || 0) && clearRank(rec.clearType) > clearRank(cur.clearType))) {
+        target[k] = Object.assign({}, cur || {}, rec);
+      }
+    }
+  }
+  function extFromMime(mime, fallback = 'bin') {
+    const m = (mime || '').toLowerCase();
+    if (m.includes('mpeg') || m.includes('mp3')) return 'mp3';
+    if (m.includes('wav')) return 'wav';
+    if (m.includes('ogg') || m.includes('opus')) return 'ogg';
+    if (m.includes('mp4') || m.includes('m4a') || m.includes('aac')) return 'm4a';
+    if (m.includes('flac')) return 'flac';
+    if (m.includes('webm')) return 'webm';
+    if (m.includes('png')) return 'png';
+    if (m.includes('webp')) return 'webp';
+    if (m.includes('jpeg') || m.includes('jpg')) return 'jpg';
+    return fallback;
+  }
+  function sanitizeArchiveId(id, idx) {
+    const cleaned = String(id || `item_${idx}`).replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 64);
+    return cleaned || `item_${idx}`;
+  }
+  function formatBackupStamp() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
+  }
+
   onEl('btnExportArchive', 'click', async () => {
+    if (archiveTransferBusy) return;
     const savedSongs = await PulseStorage.loadAllSongs();
-    const payload = { version: '0.4.6', exportedAt: Date.now(), settings, records, styleProfiles: styleProfiles.filter(x => !x.builtin), songs: savedSongs };
+    const payload = { version: '0.7.1b', exportedAt: Date.now(), settings, records, styleProfiles: styleProfiles.filter(x => !x.builtin), songs: savedSongs };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const fname = `pulse_archive_backup_${formatBackupStamp()}.json`;
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
-    a.download = `pulse_archive_backup_${Date.now()}.json`; a.click();
-    showToast('✓ 已导出全部存档备份');
+    a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 15000);
+    setArchiveStatus(null, `✓ 已导出纯存档 ${fname}（${mp3FmtBytes(blob.size)} · 不含本地音频/曲绘）`);
+    showToast('✓ 已导出纯存档备份 .json');
   });
+
+  onEl('btnExportFullBackup', 'click', async () => {
+    if (archiveTransferBusy) return;
+    archiveTransferBusy = true;
+    const btn = $id('btnExportFullBackup');
+    if (btn) btn.disabled = true;
+    const yieldUI = () => new Promise(r => setTimeout(r, 0));
+    try {
+      setArchiveStatus(0.03, '正在扫描曲目、音源与曲绘...');
+      await yieldUI();
+      const savedSongs = await PulseStorage.loadAllSongs();
+      const audioIds = [];
+      const coverIds = [];
+      const seenA = new Set(), seenC = new Set();
+      const collectFrom = (list) => {
+        for (const s of list) {
+          if (!s) continue;
+          if (s.audioId && !seenA.has(s.audioId)) { seenA.add(s.audioId); audioIds.push(s.audioId); }
+          if (s.coverId && !seenC.has(s.coverId)) { seenC.add(s.coverId); coverIds.push(s.coverId); }
+        }
+      };
+      collectFrom(savedSongs);
+      collectFrom(songLibrary);
+
+      const totalSteps = Math.max(1, audioIds.length + coverIds.length + 2);
+      let doneSteps = 0;
+      const mediaEntries = [];
+      const audioMeta = {};
+      const coverMeta = {};
+      let packedCovers = 0, packedAudios = 0, missingAudios = 0;
+
+      for (let i = 0; i < coverIds.length; i++) {
+        const cid = coverIds[i];
+        doneSteps++;
+        setArchiveStatus(doneSteps / totalSteps, `正在打包曲绘 (${i + 1}/${coverIds.length})...`);
+        await yieldUI();
+        const dataUrl = await PulseStorage.loadCoverDataUrl(cid);
+        if (!dataUrl) continue;
+        const parsed = dataUrlToBytesAndMime(dataUrl);
+        if (!parsed || !parsed.bytes.length) continue;
+        const ext = extFromMime(parsed.mimeType, 'jpg');
+        const entryName = `covers/${sanitizeArchiveId(cid, i)}.${ext}`;
+        mediaEntries.push({ name: entryName, data: parsed.bytes });
+        coverMeta[cid] = { mimeType: parsed.mimeType, entryName };
+        packedCovers++;
+      }
+
+      for (let i = 0; i < audioIds.length; i++) {
+        const aid = audioIds[i];
+        doneSteps++;
+        setArchiveStatus(doneSteps / totalSteps, `正在打包音源 (${i + 1}/${audioIds.length})...`);
+        await yieldUI();
+        const rec = await PulseStorage.loadAudioBlob(aid);
+        if (!rec || !rec.arrayBuffer) { missingAudios++; continue; }
+        const u8 = new Uint8Array(rec.arrayBuffer);
+        const nameExt = rec.fileName && /\.[a-z0-9]{2,5}$/i.test(rec.fileName)
+          ? rec.fileName.split('.').pop().toLowerCase()
+          : extFromMime(rec.mimeType, 'mp3');
+        const entryName = `audio/${sanitizeArchiveId(aid, i)}.${nameExt}`;
+        mediaEntries.push({ name: entryName, data: u8 });
+        audioMeta[aid] = {
+          fileName: rec.fileName || `${sanitizeArchiveId(aid, i)}.${nameExt}`,
+          mimeType: rec.mimeType || guessAudioMime(entryName),
+          duration: rec.duration || 0,
+          entryName
+        };
+        packedAudios++;
+      }
+
+      doneSteps++;
+      setArchiveStatus(doneSteps / totalSteps, '正在封装完整备份 .zip ...');
+      await yieldUI();
+
+      const manifest = {
+        format: 'pulse_full_backup_v1',
+        version: '0.7.1b',
+        exportedAt: Date.now(),
+        settings,
+        records,
+        styleProfiles: styleProfiles.filter(x => !x.builtin),
+        songs: savedSongs,
+        audioMeta,
+        coverMeta
+      };
+      const manifestBytes = new TextEncoder().encode(JSON.stringify(manifest));
+      const zipBlob = buildZipStoreBlob([{ name: 'manifest.json', data: manifestBytes }, ...mediaEntries]);
+      const fname = `pulse_full_backup_${formatBackupStamp()}.zip`;
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement('a');
+      a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+
+      const missNote = missingAudios ? `（${missingAudios} 首缺缓存已跳过）` : '';
+      setArchiveStatus(null, `✓ 完整备份已导出：${savedSongs.length} 曲 · ${packedAudios} 音源 · ${packedCovers} 曲绘 (${mp3FmtBytes(zipBlob.size)})${missNote}`);
+      showToast(`✓ 已导出完整备份 ${fname}`);
+    } catch (err) {
+      setArchiveStatus(null, `✗ 完整备份导出失败：${err && err.message ? err.message : '内存或磁盘不足'}`);
+      showToast('完整备份导出失败');
+    } finally {
+      archiveTransferBusy = false;
+      if (btn) btn.disabled = false;
+    }
+  });
+
   onEl('backupFileInput', 'change', async (e) => {
     const f = e.target.files && e.target.files[0];
     e.target.value = '';
-    if (!f) return;
-    if (!/\.json$/i.test(f.name || '') && f.type !== 'application/json') { showToast(`「${f.name}」不是存档备份文件，请选择导出的 pulse_archive_backup .json`); return; }
+    if (!f || archiveTransferBusy) return;
+    archiveTransferBusy = true;
+    const btn = $id('btnExportFullBackup');
+    if (btn) btn.disabled = true;
+    const yieldUI = () => new Promise(r => setTimeout(r, 0));
+
     try {
+      // 通过文件头魔数或后缀自动识别 .zip 完整备份 / .json 纯存档
+      const headAb = await f.slice(0, 4).arrayBuffer();
+      const headU8 = new Uint8Array(headAb);
+      const isZipMagic = headU8.length >= 4 && headU8[0] === 0x50 && headU8[1] === 0x4B && (headU8[2] === 0x03 || headU8[2] === 0x05);
+      const isZipFile = isZipMagic || /\.zip$/i.test(f.name || '');
+
+      if (isZipFile) {
+        setArchiveStatus(0.04, `正在读取备份索引：${f.name} (${mp3FmtBytes(f.size)})...`);
+        await yieldUI();
+        const entries = await readZipIndexFromBlob(f);
+        const byName = new Map();
+        let manifestEntry = null;
+        for (const ent of entries) {
+          byName.set(ent.name, ent);
+          byName.set(ent.lowerName, ent);
+          if (!manifestEntry && (ent.lowerName === 'manifest.json' || ent.lowerName.endsWith('/manifest.json'))) {
+            manifestEntry = ent;
+          }
+        }
+        if (!manifestEntry) {
+          setArchiveStatus(null, '✗ 该 .zip 不是 PULSE 完整备份包（谱面包请从顶栏「导入 → 导入外部谱面」导入）');
+          showToast('不是 PULSE 完整备份包');
+          return;
+        }
+        const manifestU8 = await readZipEntryFromBlob(f, manifestEntry);
+        const manifest = JSON.parse(new TextDecoder('utf-8').decode(manifestU8));
+        if (!manifest || typeof manifest !== 'object' ||
+            (manifest.format !== 'pulse_full_backup_v1' && !Array.isArray(manifest.songs) && !manifest.settings && !manifest.records)) {
+          setArchiveStatus(null, '✗ 备份包内的 manifest.json 格式无效');
+          return;
+        }
+
+        const prefix = manifestEntry.name.includes('/') ? manifestEntry.name.slice(0, manifestEntry.name.lastIndexOf('/') + 1) : '';
+        const findEntry = (relPath) => byName.get(relPath) || byName.get(prefix + relPath) || byName.get((relPath || '').toLowerCase()) || byName.get((prefix + relPath).toLowerCase()) || null;
+
+        const coverKeys = Object.keys(manifest.coverMeta || {});
+        const audioKeys = Object.keys(manifest.audioMeta || {});
+        const songsList = Array.isArray(manifest.songs) ? manifest.songs : [];
+        const totalSteps = Math.max(1, coverKeys.length + audioKeys.length + songsList.length + 2);
+        let doneSteps = 0;
+
+        // 1) 恢复设置、成绩、风格 DNA
+        if (manifest.settings) {
+          settings = Object.assign({}, defaultSettings, manifest.settings);
+          settings.v060GlassDefaultApplied = true;
+          migrateSpeedScaleIfNeeded(settings, manifest.settings);
+          saveSettings();
+        }
+        if (manifest.records) {
+          mergeRecordsSmart(records, manifest.records);
+          await PulseStorage.saveKV('scores', records);
+        }
+        if (Array.isArray(manifest.styleProfiles)) {
+          const built = createBuiltInStyleProfiles();
+          const curCustom = styleProfiles.filter(x => x && !x.builtin);
+          const mergedMap = new Map(curCustom.map(x => [x.id, x]));
+          for (const p of manifest.styleProfiles) { if (p && p.id && !p.builtin) mergedMap.set(p.id, p); }
+          styleProfiles = [...built, ...mergedMap.values()];
+          await PulseStorage.saveKV('styleProfiles', [...mergedMap.values()]);
+          syncStyleDnaBadges();
+        }
+        doneSteps++;
+        setArchiveStatus(doneSteps / totalSteps, '已恢复设置与历史成绩...');
+        await yieldUI();
+
+        // 2) 逐张流式恢复曲绘到 IndexedDB
+        let restoredCovers = 0;
+        for (let i = 0; i < coverKeys.length; i++) {
+          const cid = coverKeys[i];
+          const meta = manifest.coverMeta[cid];
+          doneSteps++;
+          setArchiveStatus(doneSteps / totalSteps, `正在恢复曲绘 (${i + 1}/${coverKeys.length})...`);
+          await yieldUI();
+          const ent = meta && meta.entryName ? findEntry(meta.entryName) : null;
+          if (!ent) continue;
+          const bytes = await readZipEntryFromBlob(f, ent);
+          const dataUrl = bytesToDataUrl(bytes, (meta && meta.mimeType) || guessImageMime(ent.name));
+          await PulseStorage.saveCoverDataUrl(cid, dataUrl);
+          restoredCovers++;
+        }
+
+        // 3) 逐首流式恢复音源到 IndexedDB（峰值内存仅单首音频大小）
+        let restoredAudios = 0;
+        for (let i = 0; i < audioKeys.length; i++) {
+          const aid = audioKeys[i];
+          const meta = manifest.audioMeta[aid];
+          doneSteps++;
+          setArchiveStatus(doneSteps / totalSteps, `正在恢复音源 (${i + 1}/${audioKeys.length})...`);
+          await yieldUI();
+          const ent = meta && meta.entryName ? findEntry(meta.entryName) : null;
+          if (!ent) continue;
+          const bytes = await readZipEntryFromBlob(f, ent);
+          const exactAb = (bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength)
+            ? bytes.buffer
+            : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+          await PulseStorage.saveAudioBlob(
+            aid,
+            (meta && meta.fileName) || ent.name.split('/').pop(),
+            (meta && meta.mimeType) || guessAudioMime(ent.name),
+            exactAb,
+            (meta && meta.duration) || 0
+          );
+          restoredAudios++;
+        }
+
+        // 4) 恢复全部曲目与 9 槽谱面
+        for (let i = 0; i < songsList.length; i++) {
+          doneSteps++;
+          if (i % 4 === 0) {
+            setArchiveStatus(doneSteps / totalSteps, `正在写入曲目与谱面 (${i + 1}/${songsList.length})...`);
+            await yieldUI();
+          }
+          await PulseStorage.saveSongRecord(songsList[i]);
+        }
+
+        // 清理旧缓存并热重载全曲库与曲绘
+        audio.stopPreview(30);
+        pruneAudioBufferCache(null, 0);
+        coverImageCache.clear();
+        menuBackdropCache.clear();
+        sharpBackdropCache.clear();
+        await restoreAllPersistedData();
+        for (const s of songLibrary) { if (s.coverId) getLoadedCoverImg(s); }
+        syncUI();
+        syncPlayfieldOrientation();
+        renderSongList(true);
+        updateInspector();
+        await refreshStorageStatsText();
+        const recCnt = manifest.records ? Object.keys(manifest.records).length : 0;
+        setArchiveStatus(null, `✓ 完整备份恢复成功：${songsList.length} 曲 · ${restoredAudios} 音源 · ${restoredCovers} 曲绘 · ${recCnt} 条成绩`);
+        showToast('✓ 完整备份恢复成功');
+        return;
+      }
+
+      // 兼容旧版纯 .json 存档导入
+      if (!/\.json$/i.test(f.name || '') && f.type !== 'application/json') {
+        setArchiveStatus(null, `✗ 「${f.name}」不是备份文件，请选择 .zip 完整备份或 .json 存档`);
+        return;
+      }
       const data = JSON.parse(await f.text());
       if (!data || typeof data !== 'object' || (!data.settings && !data.records && !Array.isArray(data.songs) && !Array.isArray(data.styleProfiles))) {
-        showToast('这个 .json 不是 PULSE 存档备份（缺少 settings/records/songs）'); return;
+        setArchiveStatus(null, '✗ 这个 .json 不是 PULSE 存档备份（缺少 settings/records/songs）');
+        return;
       }
-      if (data.settings) { settings = Object.assign({}, defaultSettings, data.settings); migrateSpeedScaleIfNeeded(settings, data.settings); saveSettings(); }
-      if (data.records) { records = Object.assign({}, records, data.records); PulseStorage.saveKV('scores', records); }
-      if (Array.isArray(data.styleProfiles)) { const built = createBuiltInStyleProfiles(); styleProfiles = [...built, ...data.styleProfiles.filter(x => x && !x.builtin)]; await PulseStorage.saveKV('styleProfiles', styleProfiles.filter(x => !x.builtin)); syncStyleDnaBadges(); }
+      if (data.settings) {
+        settings = Object.assign({}, defaultSettings, data.settings);
+        settings.v060GlassDefaultApplied = true;
+        migrateSpeedScaleIfNeeded(settings, data.settings);
+        saveSettings();
+      }
+      if (data.records) { mergeRecordsSmart(records, data.records); await PulseStorage.saveKV('scores', records); }
+      if (Array.isArray(data.styleProfiles)) {
+        const built = createBuiltInStyleProfiles();
+        const mergedMap = new Map(styleProfiles.filter(x => x && !x.builtin).map(x => [x.id, x]));
+        for (const p of data.styleProfiles) { if (p && p.id && !p.builtin) mergedMap.set(p.id, p); }
+        styleProfiles = [...built, ...mergedMap.values()];
+        await PulseStorage.saveKV('styleProfiles', [...mergedMap.values()]);
+        syncStyleDnaBadges();
+      }
       if (Array.isArray(data.songs)) {
         for (const s of data.songs) await PulseStorage.saveSongRecord(s);
         await restoreAllPersistedData();
       }
-      syncUI(); renderSongList(); updateInspector();
+      syncUI(); syncPlayfieldOrientation(); renderSongList(true); updateInspector();
+      await refreshStorageStatsText();
+      setArchiveStatus(null, `✓ 纯存档导入成功（${Array.isArray(data.songs) ? data.songs.length : 0} 曲 · ${data.records ? Object.keys(data.records).length : 0} 条成绩）`);
       showToast('✓ 存档备份导入成功');
-    } catch (_) { showToast('存档备份格式无效'); }
-    e.target.value = '';
+    } catch (err) {
+      setArchiveStatus(null, `✗ 备份导入失败：${err && err.message ? err.message : '文件格式无效'}`);
+      showToast('存档备份格式无效');
+    } finally {
+      archiveTransferBusy = false;
+      if (btn) btn.disabled = false;
+    }
   });
 
   // 暂停与结算
