@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="PULSE">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#060911">
@@ -165,9 +165,27 @@
 
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
-  html, body {
-    width: 100%; max-width: 100vw; height: 100%; height: 100dvh; overflow: hidden;
-    background: radial-gradient(circle at 50% 0%, var(--bg-1) 0%, var(--bg-0) 76%);
+  html {
+    width: 100%; max-width: 100vw; height: 100%; min-height: 100%; overflow: hidden;
+    background-color: var(--bg-0);
+    color-scheme: dark;
+  }
+  html[data-theme="light"],
+  html[data-uistyle="ink"][data-inkpal="xuan"],
+  html[data-uistyle="editorial"][data-edpal="paper"],
+  html[data-uistyle="editorial"][data-edpal="klein"],
+  html[data-uistyle="editorial"][data-edpal="forest"] {
+    color-scheme: light;
+  }
+  html[data-uistyle="ink"][data-inkpal="xuan"] { background-color: #f6f6f2; }
+  html[data-uistyle="editorial"][data-edpal="paper"] { background-color: #f6f4ee; }
+  html[data-uistyle="editorial"][data-edpal="klein"] { background-color: #f4f5f0; }
+  html[data-uistyle="editorial"][data-edpal="forest"] { background-color: #f4efe4; }
+
+  body {
+    width: 100%; max-width: 100vw; height: 100%; min-height: 100%; overflow: hidden;
+    background-color: var(--bg-0);
+    background-image: radial-gradient(circle at 50% 0%, var(--bg-1) 0%, var(--bg-0) 76%);
     color: var(--text-main);
     font-family: var(--sans);
     user-select: none; -webkit-user-select: none;
@@ -231,7 +249,8 @@
 
   .overlay {
     position: fixed; inset: 0; z-index: 25;
-    display: flex; align-items: center; justify-content: center; padding: 16px;
+    display: flex; align-items: center; justify-content: center;
+    padding: max(16px, calc(env(safe-area-inset-top) + 12px)) max(16px, env(safe-area-inset-right)) max(16px, calc(env(safe-area-inset-bottom) + 14px)) max(16px, env(safe-area-inset-left));
     background: rgba(6, 9, 17, 0.65);
     backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
@@ -244,7 +263,7 @@
   #menuOverlay {
     background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
     align-items: stretch; overflow-x: hidden; overflow-y: auto; touch-action: pan-y;
-    padding: max(12px, env(safe-area-inset-top)) 12px max(28px, env(safe-area-inset-bottom));
+    padding: max(14px, calc(env(safe-area-inset-top) + 8px)) 12px max(28px, env(safe-area-inset-bottom));
   }
 
   .hub-shell { width: 100%; max-width: 1180px; min-width: 0; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
@@ -401,7 +420,7 @@
   /* ==================== 5. 写谱工坊 (双层顶部栏 + 全宽进度条 + 移动端抽屉) ==================== */
   #studioView {
     position: fixed; inset: 0; z-index: 30;
-    width: 100%; max-width: 100vw; height: 100%; height: 100dvh; overflow: hidden;
+    width: 100%; max-width: 100vw; height: 100%; min-height: 100%; overflow: hidden;
     background: var(--bg-0); display: none; flex-direction: column;
     padding-top: env(safe-area-inset-top);
   }
@@ -555,7 +574,7 @@
 
   /* ==================== 6. 弹窗（皮肤 / 设置 / 结算 / 确认） ==================== */
   .modal {
-    width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; touch-action: pan-y;
+    width: 100%; max-width: 520px; max-height: 100%; overflow-y: auto; touch-action: pan-y;
     border-radius: 16px; background: var(--surface-solid);
     border: 1px solid var(--border); box-shadow: var(--shadow);
     padding: 18px; display: flex; flex-direction: column; gap: 13px;
@@ -4572,7 +4591,10 @@
 
   /* 横版主界面下的通用弹窗紧凑高度适配 */
   html[data-menuland="1"] .overlay:not(#menuOverlay) {
-    padding: 10px 16px;
+    padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+  }
+  html[data-menurot="1"] .overlay:not(#menuOverlay) {
+    padding: 10px max(16px, env(safe-area-inset-bottom)) 10px max(16px, env(safe-area-inset-top));
   }
   html[data-menuland="1"] .overlay:not(#menuOverlay) .modal {
     max-height: 92% !important;
@@ -22874,6 +22896,19 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     document.documentElement.setAttribute('data-uistyle', settings.uiStyle);
     document.documentElement.setAttribute('data-edpal', settings.editorialPalette);
     document.documentElement.setAttribute('data-inkpal', settings.inkPalette);
+    try {
+      const edBgMap = { paper: '#f6f4ee', acid: '#0f1115', klein: '#f4f5f0', hazard: '#0b0b0c', forest: '#f4efe4', magenta: '#120e1e' };
+      const inkBgMap = { night: '#070a0d', xuan: '#f6f6f2', qinglv: '#061011' };
+      const themeBgMap = { dark: '#060911', light: '#f1f5f9', obsidian: '#050507', jade: '#040d0c', crimson: '#090507', violet: '#090514' };
+      const activeBg = settings.uiStyle === 'editorial'
+        ? (edBgMap[settings.editorialPalette] || '#f6f4ee')
+        : (settings.uiStyle === 'ink'
+          ? (inkBgMap[settings.inkPalette] || '#070a0d')
+          : (settings.uiStyle === 'poster' ? '#05070c' : (themeBgMap[settings.theme] || '#060911')));
+      document.documentElement.style.backgroundColor = activeBg;
+      const metaTc = document.querySelector('meta[name="theme-color"]');
+      if (metaTc) metaTc.setAttribute('content', activeBg);
+    } catch (_) {}
     const startBtnEl = document.getElementById('btnStartGame');
     if (startBtnEl) startBtnEl.textContent = 'PLAY';
     const curUiSt = UI_STYLES[settings.uiStyle];
