@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='55%25' stop-color='%23e0f2fe'/%3E%3Cstop offset='100%25' stop-color='%23fde047'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='%23060a14'/%3E%3Cpath d='M32 6L54 24L45.5 27.2L32 15.6L15.2 29.8L9 32.2Z' fill='url(%23g)'/%3E%3Cpath d='M32 58L10 40L18.5 36.8L32 48.4L48.8 34.2L55 31.8Z' fill='url(%23g)' opacity='0.88'/%3E%3Cpath d='M6 40.5L58 21.5L54.8 25.4L9.2 42.4Z' fill='url(%23b)'/%3E%3Cpolygon points='32,24 40,32 32,40 24,32' fill='url(%23b)'/%3E%3C/svg%3E">
-<title>PULSE 律动终端 v0.9.74 — 五模式音游与写谱工坊</title>
+<title>PULSE 律动终端 v0.9.75 — 五模式音游与写谱工坊</title>
 <style>
 :root {
 --bg-0: #060911;
@@ -9214,6 +9214,133 @@ cursor: pointer; display: inline-flex; align-items: center; justify-content: cen
 min-width: 44px; text-align: center;
 font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
 }
+.res-diag-bar {
+display: none; align-items: center; justify-content: space-between; gap: 8px;
+padding: 7px 10px; border-radius: 9px;
+background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(56, 189, 248, 0.36);
+font-size: 11px; color: #e2e8f0;
+}
+.res-diag-bar.show { display: flex; }
+.res-diag-bar.has-miss {
+background: rgba(244, 63, 94, 0.14); border-color: rgba(251, 113, 133, 0.55);
+}
+.res-diag-info { min-width: 0; flex: 1; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#missDiagOverlay {
+z-index: 88 !important;
+background: rgba(3, 6, 14, 0.80);
+backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.diag-modal {
+max-width: 780px !important; width: min(780px, 95vw);
+max-height: 92vh !important;
+padding: 0 15px 14px !important;
+gap: 10px !important;
+background: #0b1120 !important;
+border: 1.5px solid rgba(56, 189, 248, 0.42) !important;
+color: #f8fafc !important;
+box-shadow: 0 26px 70px rgba(0, 0, 0, 0.85) !important;
+}
+.diag-modal > .modal-header:first-child {
+margin: 0 -15px 0 !important;
+padding: 11px 15px 9px !important;
+background: #0f172a !important;
+border-bottom: 1px solid rgba(148, 163, 184, 0.22) !important;
+}
+.diag-verdict-banner {
+padding: 9px 11px; border-radius: 10px;
+background: rgba(30, 41, 59, 0.72); border: 1px solid rgba(148, 163, 184, 0.25);
+display: flex; flex-direction: column; gap: 4px;
+}
+.diag-verdict-banner.warn { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.50); }
+.diag-verdict-banner.err { background: rgba(244, 63, 94, 0.14); border-color: rgba(251, 113, 133, 0.55); }
+.diag-verdict-banner.ok { background: rgba(16, 185, 129, 0.14); border-color: rgba(52, 211, 153, 0.50); }
+.diag-verdict-title { font-size: 13px; font-weight: 900; color: #ffffff; }
+.diag-verdict-sub { font-size: 11px; color: #cbd5e1; line-height: 1.45; }
+.diag-bus-strip {
+display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+}
+@media (max-width: 560px) { .diag-bus-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.diag-bus-cell {
+padding: 6px 8px; border-radius: 8px;
+background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.18);
+}
+.diag-bus-k { font-size: 9px; font-weight: 800; color: #94a3b8; letter-spacing: 0.06em; }
+.diag-bus-v { font-size: 12.5px; font-weight: 900; color: #f8fafc; margin-top: 2px; white-space: nowrap; }
+.diag-pills-row {
+display: flex; flex-wrap: wrap; gap: 5px; align-items: center;
+}
+.diag-cause-pill {
+font-family: var(--mono); font-size: 10.5px; font-weight: 800;
+padding: 3px 8px; border-radius: 999px;
+border: 1px solid rgba(148, 163, 184, 0.30);
+background: rgba(30, 41, 59, 0.85); color: #e2e8f0;
+cursor: pointer; transition: transform 0.1s ease, border-color 0.14s ease;
+}
+.diag-cause-pill.active { box-shadow: 0 0 0 1.5px #ffffff; transform: scale(1.03); }
+.diag-cause-pill.c-zero { background: rgba(244, 63, 94, 0.22); border-color: #fb7185; color: #fda4af; }
+.diag-cause-pill.c-drift { background: rgba(245, 158, 11, 0.22); border-color: #fbbf24; color: #fde047; }
+.diag-cause-pill.c-hold { background: rgba(234, 179, 8, 0.20); border-color: #eab308; color: #fef08a; }
+.diag-cause-pill.c-cancel { background: rgba(220, 38, 38, 0.28); border-color: #f87171; color: #fecaca; }
+.diag-cause-pill.c-ptr { background: rgba(168, 85, 247, 0.24); border-color: #c084fc; color: #e9d5ff; }
+.diag-cause-pill.c-jump { background: rgba(249, 115, 22, 0.24); border-color: #fb923c; color: #fed7aa; }
+.diag-cause-pill.c-time { background: rgba(56, 189, 248, 0.20); border-color: #38bdf8; color: #bae6fd; }
+.diag-cause-pill.c-lag { background: rgba(20, 184, 166, 0.22); border-color: #2dd4bf; color: #99f6e4; }
+.diag-cause-pill.c-jack { background: rgba(236, 72, 153, 0.22); border-color: #f472b6; color: #fbcfe8; }
+.diag-main-grid {
+display: grid; grid-template-columns: minmax(220px, 0.92fr) minmax(0, 1.18fr);
+gap: 10px; align-items: stretch; min-height: 0;
+}
+@media (max-width: 680px) { .diag-main-grid { grid-template-columns: minmax(0, 1fr); } }
+.diag-map-box {
+padding: 8px 9px; border-radius: 10px;
+background: #060a14; border: 1px solid rgba(148, 163, 184, 0.20);
+display: flex; flex-direction: column; gap: 6px;
+}
+.diag-map-head {
+display: flex; align-items: center; justify-content: space-between; gap: 6px;
+font-size: 10.5px; font-weight: 800; color: #94a3b8;
+}
+#missDiagCanvas {
+width: 100%; height: 186px; display: block; border-radius: 7px;
+background: #04070f;
+}
+.diag-map-legend {
+display: flex; flex-wrap: wrap; gap: 8px;
+font-size: 9.5px; color: #94a3b8; font-family: var(--mono);
+}
+.diag-miss-list {
+display: flex; flex-direction: column; gap: 5px;
+max-height: 232px; overflow-y: auto; padding-right: 2px;
+-webkit-overflow-scrolling: touch;
+}
+.diag-miss-item {
+display: flex; flex-direction: column; gap: 3px;
+padding: 7px 9px; border-radius: 8px;
+background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(148, 163, 184, 0.20);
+text-align: left; cursor: pointer; color: #f8fafc;
+transition: border-color 0.12s ease, background 0.12s ease;
+white-space: normal;
+}
+.diag-miss-item:hover { border-color: rgba(56, 189, 248, 0.55); }
+.diag-miss-item.selected {
+border-color: #38bdf8; background: rgba(14, 165, 233, 0.16);
+box-shadow: inset 3px 0 0 #38bdf8;
+}
+.diag-mi-top {
+display: flex; align-items: center; justify-content: space-between; gap: 6px;
+font-family: var(--mono); font-size: 10.5px; font-weight: 800;
+}
+.diag-mi-desc { font-size: 11px; color: #cbd5e1; line-height: 1.38; }
+.diag-mi-raw { font-family: var(--mono); font-size: 9.5px; color: #64748b; }
+.diag-foot-actions {
+display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+padding-top: 2px;
+}
+html[data-menuland="1"] #missDiagOverlay .diag-modal {
+max-height: 94% !important; padding: 0 12px 10px !important; gap: 7px !important;
+}
+html[data-menuland="1"] #missDiagOverlay #missDiagCanvas { height: 146px; }
+html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
 </style>
 </head>
 <body>
@@ -10783,7 +10910,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
         </div>
       </div>
 
-      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.74 · GitHub Pages 极速秒开部署版（iPad 垂直等宽分轨/最早音符优先/多指补漏 + 触控诊断光点 + O2无连线顶口精修 + 双缓存隔离）</div>
+      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.75 · GitHub Pages 极速部署版（局内漏键尸检黑匣子诊断仪 + 双总线对比 + 落点图 + 一键复制报告）</div>
     </div>
   </div>
 
@@ -11025,6 +11152,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
         <div class="pause-sub-actions">
           <button class="btn" id="btnRestart" data-ui="true">重新开始</button>
           <button class="btn btn-gold" id="btnPauseBackStudio" data-ui="true" style="display:none;">返回工坊</button>
+          <button class="btn" id="btnPauseDiag" data-ui="true" style="border-color:rgba(56,189,248,0.55);color:var(--cyan);">漏键诊断</button>
           <button class="btn btn-coral" id="btnQuit" data-ui="true">返回选曲</button>
         </div>
       </div>
@@ -11701,6 +11829,11 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
           <button class="btn btn-sm btn-primary" id="btnResCalibrateOffset" data-ui="true">一键校准延迟</button>
         </div>
 
+        <div class="res-diag-bar" id="resDiagBar">
+          <div class="res-diag-info mono" id="resDiagSummary">黑匣子触控诊断就绪</div>
+          <button class="btn btn-sm btn-primary" id="btnResOpenDiag" data-ui="true">漏键诊断报告</button>
+        </div>
+
         <div class="res-judge-4">
           <div class="judge-box"><div class="jk" style="color:var(--cyan)">PERFECT</div><div class="jv mono" id="resPerf">0</div></div>
           <div class="judge-box"><div class="jk" style="color:var(--emerald)">GREAT</div><div class="jv mono" id="resGreat">0</div></div>
@@ -11714,6 +11847,59 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
           <button class="btn" id="btnResEdit" data-ui="true">编辑谱面</button>
           <button class="btn" id="btnResMenu" data-ui="true">返回选曲</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 局内漏键尸检黑匣子诊断报告弹窗 (v0.9.75) -->
+  <div class="overlay" id="missDiagOverlay" data-ui="true">
+    <div class="modal diag-modal" data-ui="true">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">漏键与触控黑匣子诊断 · AUTOPSY</div>
+          <div class="mono" id="missDiagMeta" style="font-size:10px;color:#94a3b8;margin-top:2px;">6K · 0 MISS</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="btn btn-sm btn-primary" id="btnCopyMissDiag" data-ui="true">一键复制报告</button>
+          <button class="btn btn-sm" id="btnCloseMissDiag" data-ui="true">关闭</button>
+        </div>
+      </div>
+
+      <div class="diag-verdict-banner" id="missDiagVerdict">
+        <div class="diag-verdict-title" id="missDiagVerdictTitle">等待局内采样数据</div>
+        <div class="diag-verdict-sub" id="missDiagVerdictSub">请先正常打一局（或中途暂停），黑匣子会自动对每一次 MISS 归因。</div>
+      </div>
+
+      <div class="diag-bus-strip mono">
+        <div class="diag-bus-cell"><div class="diag-bus-k">TOUCH / PTR 双总线</div><div class="diag-bus-v" id="diagBusCounts">0 / 0</div></div>
+        <div class="diag-bus-cell"><div class="diag-bus-k">断触 / 补漏 / 合指跳变</div><div class="diag-bus-v" id="diagBusAnom">0 / 0 / 0</div></div>
+        <div class="diag-bus-cell"><div class="diag-bus-k">最大同屏指 / 派发延迟</div><div class="diag-bus-v" id="diagBusMulti">0 指 · 0ms</div></div>
+        <div class="diag-bus-cell"><div class="diag-bus-k">峰值帧间隔 / 掉帧次</div><div class="diag-bus-v" id="diagBusFrame">16ms · 0次</div></div>
+      </div>
+
+      <div class="diag-pills-row" id="missDiagPills"></div>
+
+      <div class="diag-main-grid">
+        <div class="diag-map-box">
+          <div class="diag-map-head">
+            <span id="missDiagMapTitle">全曲漏键与落点分布图</span>
+            <button class="btn btn-sm" id="btnDiagOverview" data-ui="true" style="padding:2px 7px;font-size:10px;">看全曲总览</button>
+          </div>
+          <canvas id="missDiagCanvas" width="440" height="240"></canvas>
+          <div class="diag-map-legend">
+            <span><b style="color:#fb7185;">■</b> 漏键轨</span>
+            <span><b style="color:#fbbf24;">●</b> 空挥落点</span>
+            <span><b style="color:#34d399;">●</b> 命中落点</span>
+            <span><b style="color:#c084fc;">▲</b> 仅Pointer</span>
+            <span><b style="color:#fde047;">○</b> 未抬手停留指</span>
+          </div>
+        </div>
+        <div class="diag-miss-list" id="missDiagList"></div>
+      </div>
+
+      <div class="diag-foot-actions">
+        <span class="mono" style="font-size:10px;color:#94a3b8;">点右侧任意 MISS 可看该拍 ±260ms 真实触控落点图；点「一键复制报告」可直接粘贴发给 AI。</span>
       </div>
     </div>
   </div>
@@ -18388,6 +18574,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
       }
     }
 
+    let usedAdjRescue = false;
     // 2. v0.9.74 主轨空挥时的轨缝补救（放宽至 <=0.72 轨宽 & 145ms 窗口，优先更早且更近的相邻轨音符，绝不抢占本轨音符）
     if (!target && isMultiKeyMode(game.mode) && contLane !== null) {
       const adjWin = Math.min(jw.good, 0.145);
@@ -18403,7 +18590,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
             n.time < bestTime - 0.012 ||
             (Math.abs(n.time - bestTime) <= 0.012 && (laneDist < bestDist - 0.02 || (Math.abs(laneDist - bestDist) <= 0.02 && abs < bestAbs)))
           ) {
-            bestTime = n.time; bestDist = laneDist; bestAbs = abs; target = n;
+            bestTime = n.time; bestDist = laneDist; bestAbs = abs; target = n; usedAdjRescue = true;
           }
         }
       }
@@ -18425,10 +18612,17 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
       }
     }
 
-    if (!target) { audio.playHitsound(false); return false; }
+    if (!target) {
+      if (typeof missDiag !== 'undefined') missDiag.lastTriggerMeta = null;
+      audio.playHitsound(false);
+      return false;
+    }
     const diff = (nowSong - target.time) / rate, abs = Math.abs(diff), pos = getJudgePos(target.lane);
     const isHeavy = target.type === 'heavy' || !!target.accent;
     const tier = abs <= jw.perf ? 'perfect' : abs <= jw.great ? 'great' : 'good';
+    if (typeof missDiag !== 'undefined') {
+      missDiag.lastTriggerMeta = { noteTime: target.time, noteLane: target.lane, diffMs: Math.round(diff * 1000), tier, seamRescue: usedAdjRescue, noteType: target.type };
+    }
 
     if (target.type === 'flick') {
       target.judged = true;
@@ -18567,6 +18761,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
     game.laneHitFlash = Array.from({ length: initCols }, () => ({ t: 0, isGreen: false, big: false }));
     game.singleHitFlash = { t: 0, isGreen: false, big: false };
     heldKeys.clear(); activePointers.clear(); touchDebugRings.length = 0;
+    if (typeof missDiag !== 'undefined') missDiag.reset(song, mode, diff);
 
 
     const activeModTags = [];
@@ -18708,6 +18903,13 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
 
     const botS = document.getElementById('hudBotSpeed');
     if (botS) botS.textContent = spv.toFixed(spm.dec) + 'x';
+    const pDiagBtn = document.getElementById('btnPauseDiag');
+    if (pDiagBtn && typeof missDiag !== 'undefined') {
+      const mc = missDiag.misses.length;
+      pDiagBtn.textContent = mc > 0 ? `漏键诊断 (${mc})` : '触控诊断';
+      pDiagBtn.style.borderColor = mc > 0 ? 'rgba(251,113,133,0.65)' : 'rgba(56,189,248,0.55)';
+      pDiagBtn.style.color = mc > 0 ? '#fda4af' : 'var(--cyan)';
+    }
   }
 
   function pauseGame() {
@@ -19095,6 +19297,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
       else { cbEl.style.display = 'none'; }
     }
 
+    if (typeof syncResultDiagBar === 'function') syncResultDiagBar();
     const calibBar = document.getElementById('resCalibBar');
     const calibText = document.getElementById('resCalibText');
     const calibBtn = document.getElementById('btnResCalibrateOffset');
@@ -25566,7 +25769,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
       }
       return;
     }
-    if (e.code === 'Escape') { if (game.phase === 'LISTEN') closeListenMode(); else if (game.phase === 'PLAYING') pauseGame(); else if (game.phase === 'PAUSED') resumeCountdown(); return; }
+    if (e.code === 'Escape') { const mdOv = document.getElementById('missDiagOverlay'); if (mdOv && mdOv.classList.contains('active')) { closeMissDiagModal(); return; } if (game.phase === 'LISTEN') closeListenMode(); else if (game.phase === 'PLAYING') pauseGame(); else if (game.phase === 'PAUSED') resumeCountdown(); return; }
     if (game.phase !== 'PLAYING') return;
     if (game.mode === '1k') {
       const lIdx = settings.keys.indexOf(e.code);
@@ -25609,6 +25812,669 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
     game.lanePressed = lp;
   }
 
+  // ==================== v0.9.75 局内漏键尸检黑匣子诊断引擎 (missDiag) ====================
+  const DIAG_CAUSE_META = {
+    TOUCH_CANCEL:         { label: '系统强制断触', cls: 'c-cancel', color: '#f87171', short: '系统/WebKit 触发了 touchcancel 中断触摸流' },
+    POINTER_ONLY_GAP:     { label: 'Touch丢包/Ptr收到', cls: 'c-ptr', color: '#c084fc', short: 'PointerEvent 收到了该指，但 TouchEvent 未派发' },
+    FINGER_MERGE_JUMP:    { label: '疑似双指合并跳变', cls: 'c-jump', color: '#fb923c', short: '电容屏两指靠太近导致单帧坐标瞬移合并' },
+    STILL_HELD_NO_LIFT:   { label: '本轨未抬手', cls: 'c-hold', color: '#eab308', short: '该轨已有手指停留未抬起，无法触发新单点' },
+    JACK_OR_DOUBLE_DROP:  { label: '纵连/双押吞次击', cls: 'c-jack', color: '#f472b6', short: '同轨紧邻拍命中了，但本拍未收到第二次落指' },
+    ADJ_LANE_DRIFT:       { label: '串轨/按偏压线外', cls: 'c-drift', color: '#fbbf24', short: '落点偏到隔壁轨且超过 0.72 轨缝补救范围' },
+    TIMING_OUTSIDE_WIN:   { label: '按早/按晚超窗', cls: 'c-time', color: '#38bdf8', short: '落点在轨上，但时机超出了当前 Good 判定窗' },
+    FRAME_OR_DISPATCH_LAG:{ label: '掉帧/派发延迟', cls: 'c-lag', color: '#2dd4bf', short: '该拍附近发生主线程掉帧或系统派发延迟' },
+    HOLD_DROP_OFFTRACK:   { label: '长条脱轨/早松', cls: 'c-hold', color: '#f59e0b', short: '长条/折线按住中途手指滑离或提前松手' },
+    ZERO_BROWSER_SIGNAL:  { label: '浏览器彻底零信号', cls: 'c-zero', color: '#fb7185', short: 'Touch 与 Pointer 双总线均 0 事件（系统/贴膜/硬件层未送达网页）' }
+  };
+
+  const missDiag = {
+    meta: null,
+    events: [],
+    misses: [],
+    lastTriggerMeta: null,
+    stats: {
+      touchStarts: 0, pointerDowns: 0, touchCancels: 0, pointerCancels: 0,
+      diffRecovers: 0, moveJumps: 0, maxTouches: 0, maxDispatchDelayMs: 0,
+      maxFrameGapMs: 0, frameSpikes: 0, blurCount: 0, hudBtnSkips: 0
+    },
+    selectedIdx: -1,
+    filterCause: 'ALL',
+    cachedAnalyses: [],
+
+    reset(song, mode, diff) {
+      const m = getPlayfieldMetrics();
+      const cols = getLaneCount(mode);
+      const isRm = isRmarkSkin(getActiveSkinId(mode));
+      const g = getFallingGeom(m.pw, m.ph, cols, m.ls4k, isRm);
+      const jw = getJudgeWindows();
+      this.meta = {
+        songTitle: song ? song.title : 'Unknown',
+        mode, diff, lv: song ? getLevel(song, mode, diff) : 1, cols,
+        pw: Math.round(m.pw), ph: Math.round(m.ph), dpr: Number((window.devicePixelRatio || 1).toFixed(2)),
+        ls4k: m.ls4k, rotated: m.rotated,
+        spanW: Math.round(g.widthAtY(g.hitY)),
+        leftX: Math.round((m.pw - g.widthAtY(g.hitY)) * 0.5),
+        judgeY: Math.round(g.judgeY), hitY: Math.round(g.hitY), recBotY: Math.round(g.recBotY),
+        judgeLabel: jw.label, perfMs: Math.round(jw.perf * 1000), greatMs: Math.round(jw.great * 1000), goodMs: Math.round(jw.good * 1000),
+        offsetMs: Math.round(settings.offset || 0), rate: game.activeRate || 1.0,
+        maxTouchPoints: navigator.maxTouchPoints || 0,
+        ua: (navigator.userAgent || '').slice(0, 120)
+      };
+      this.events = [];
+      this.misses = [];
+      this.lastTriggerMeta = null;
+      this.selectedIdx = -1;
+      this.filterCause = 'ALL';
+      this.cachedAnalyses = [];
+      this.stats = {
+        touchStarts: 0, pointerDowns: 0, touchCancels: 0, pointerCancels: 0,
+        diffRecovers: 0, moveJumps: 0, maxTouches: 0, maxDispatchDelayMs: 0,
+        maxFrameGapMs: 0, frameSpikes: 0, blurCount: 0, hudBtnSkips: 0
+      };
+    },
+
+    _push(ev) {
+      this.events.push(ev);
+      if (this.events.length > 2600) this.events.shift();
+    },
+
+    recordStart(pid, pt, lane, contLane, hitKind, src, eTimeStamp, touchCount) {
+      if (!this.meta) return;
+      const nowPerf = performance.now();
+      const judgeT = getPlayJudgeTime();
+      let dispDelay = 0;
+      if (Number.isFinite(eTimeStamp) && eTimeStamp > 0 && eTimeStamp <= nowPerf + 5) {
+        const d = nowPerf - eTimeStamp;
+        if (d >= 0 && d < 600) dispDelay = Math.round(d);
+      }
+      if (src !== 'ptr_obs') {
+        this.stats.touchStarts++;
+        if (src === 'diff' || src === 'move_diff') this.stats.diffRecovers++;
+        if (touchCount > this.stats.maxTouches) this.stats.maxTouches = touchCount;
+        if (dispDelay > this.stats.maxDispatchDelayMs) this.stats.maxDispatchDelayMs = dispDelay;
+      } else {
+        this.stats.pointerDowns++;
+      }
+      const tm = (src !== 'ptr_obs' && hitKind && this.lastTriggerMeta) ? Object.assign({}, this.lastTriggerMeta) : null;
+      this._push({
+        kind: src === 'ptr_obs' ? 'pDown' : 'tStart',
+        tPerf: nowPerf, judgeT, pid: String(pid),
+        x: Math.round(pt.x), y: Math.round(pt.y),
+        lane, contLane: Number(contLane.toFixed(3)),
+        hitKind: hitKind || false, hitMeta: tm,
+        src, dispDelay, touchCount: touchCount || activePointers.size
+      });
+    },
+
+    recordMoveJump(pid, fromPt, toPt, fromLane, toLane, jumpPx) {
+      if (!this.meta) return;
+      this.stats.moveJumps++;
+      this._push({
+        kind: 'tMoveJump',
+        tPerf: performance.now(), judgeT: getPlayJudgeTime(), pid: String(pid),
+        x: Math.round(toPt.x), y: Math.round(toPt.y),
+        fromX: Math.round(fromPt.x), fromY: Math.round(fromPt.y),
+        fromLane, toLane, jumpPx: Math.round(jumpPx)
+      });
+    },
+
+    recordCancel(kind, changedCount, remainCount) {
+      if (!this.meta) return;
+      if (kind === 'touchcancel') this.stats.touchCancels++;
+      else if (kind === 'pointercancel') this.stats.pointerCancels++;
+      else if (kind === 'blur') this.stats.blurCount++;
+      this._push({
+        kind: 'tCancel',
+        src: kind,
+        tPerf: performance.now(), judgeT: getPlayJudgeTime(),
+        changedCount: changedCount || 0, remainCount: remainCount || 0,
+        activeBefore: activePointers.size
+      });
+    },
+
+    recordFrameSpike(nowPerf, rawDtMs) {
+      if (!this.meta) return;
+      const ms = Math.round(rawDtMs);
+      if (ms > this.stats.maxFrameGapMs) this.stats.maxFrameGapMs = ms;
+      if (ms >= 34) {
+        this.stats.frameSpikes++;
+        this._push({ kind: 'frameSpike', tPerf: nowPerf, judgeT: getPlayJudgeTime(), gapMs: ms });
+      }
+    },
+
+    recordMiss(kind, n, judgeT, rate, overrideLane = null) {
+      if (!this.meta || settings.auto) return;
+      if (this.misses.length >= 260) return;
+      const nowPerf = performance.now();
+      const activeSnap = [];
+      for (const [pid, st] of activePointers.entries()) {
+        if (!st) continue;
+        activeSnap.push({
+          pid: String(pid), lane: st.lane,
+          contLane: Number((st.contLane ?? st.lane ?? 0).toFixed(2)),
+          x: st.pt ? Math.round(st.pt.x) : 0,
+          y: st.pt ? Math.round(st.pt.y) : 0,
+          ageMs: st.downAt ? Math.round(nowPerf - st.downAt) : 0
+        });
+      }
+      this.misses.push({
+        idx: this.misses.length + 1,
+        kind, // 'note' | 'hold_drop'
+        noteType: n.type || 'tap',
+        lane: overrideLane !== null ? overrideLane : (n.lane || 0),
+        noteTime: n.time,
+        dur: n.dur || 0,
+        dropAt: kind === 'hold_drop' ? (n.offTrackSince || judgeT) : n.time,
+        missJudgeT: judgeT,
+        missPerf: nowPerf,
+        rate: rate || 1.0,
+        activeCount: activeSnap.length,
+        activeSnap
+      });
+    },
+
+    analyzeAll() {
+      const mMeta = this.meta || { cols: 6, goodMs: 165, spanW: 900 };
+      const goodMs = mMeta.goodMs || 165;
+      const evs = this.events;
+      const results = [];
+      for (const m of this.misses) {
+        const refT = m.kind === 'hold_drop' ? m.dropAt : m.noteTime;
+        const rate = m.rate || 1.0;
+        const relOf = (ev) => ((ev.judgeT - refT) / rate) * 1000;
+        const nearStarts = [];
+        const nearPtrOnly = [];
+        const nearCancels = [];
+        const nearJumps = [];
+        const nearSpikes = [];
+        const allWindowStarts = [];
+
+        for (let i = 0; i < evs.length; i++) {
+          const ev = evs[i];
+          const dtMs = relOf(ev);
+          if (Math.abs(dtMs) > 380) continue;
+          if (ev.kind === 'tStart') {
+            allWindowStarts.push({ ev, dtMs: Math.round(dtMs) });
+            if (Math.abs(dtMs) <= 280) nearStarts.push({ ev, dtMs: Math.round(dtMs) });
+          } else if (ev.kind === 'pDown') {
+            if (Math.abs(dtMs) <= 200) nearPtrOnly.push({ ev, dtMs: Math.round(dtMs) });
+          } else if (ev.kind === 'tCancel') {
+            if (dtMs >= -260 && dtMs <= 200) nearCancels.push({ ev, dtMs: Math.round(dtMs) });
+          } else if (ev.kind === 'tMoveJump') {
+            if (Math.abs(dtMs) <= 170) nearJumps.push({ ev, dtMs: Math.round(dtMs) });
+          } else if (ev.kind === 'frameSpike') {
+            if (Math.abs(dtMs) <= 180) nearSpikes.push({ ev, dtMs: Math.round(dtMs) });
+          }
+        }
+
+        // Check if any pDown had NO corresponding tStart within ±45ms & ±0.9 lane
+        const unmatchedPtr = nearPtrOnly.filter(p => {
+          if (Math.abs(p.ev.contLane - m.lane) > 0.95) return false;
+          return !nearStarts.some(s => Math.abs(s.ev.tPerf - p.ev.tPerf) <= 45 && Math.abs(s.ev.contLane - p.ev.contLane) <= 0.9);
+        });
+
+        const sameLaneEmpty = allWindowStarts.filter(s => !s.ev.hitKind && Math.abs(s.ev.contLane - m.lane) <= 0.72);
+        const sameLaneAnyInWin = nearStarts.filter(s => Math.abs(s.ev.contLane - m.lane) <= 0.72 && Math.abs(s.dtMs) <= goodMs + 20);
+        const adjEmptyInWin = nearStarts.filter(s => !s.ev.hitKind && Math.abs(s.dtMs) <= goodMs + 25 && Math.abs(s.ev.contLane - m.lane) > 0.50 && Math.abs(s.ev.contLane - m.lane) <= 1.85);
+        const sameLaneHitOther = sameLaneAnyInWin.filter(s => !!s.ev.hitKind);
+        const heldOnSameLane = (m.activeSnap || []).filter(a => Math.abs(a.contLane - m.lane) <= 0.62 && a.ageMs >= 95);
+        const laneJumps = nearJumps.filter(j => Math.abs(j.ev.fromLane - m.lane) <= 1 || Math.abs(j.ev.toLane - m.lane) <= 1);
+        const lagStarts = nearStarts.filter(s => s.ev.dispDelay >= 40 && Math.abs(s.ev.contLane - m.lane) <= 1.0);
+
+        let cause = 'ZERO_BROWSER_SIGNAL';
+        let detail = '';
+
+        if (nearCancels.length > 0) {
+          cause = 'TOUCH_CANCEL';
+          const c0 = nearCancels[0];
+          detail = `在 ${c0.dtMs >= 0 ? '+' : ''}${c0.dtMs}ms 捕获到 ${c0.ev.src}（当时在屏 ${c0.ev.activeBefore} 指被强行中断）`;
+        } else if (m.kind === 'hold_drop') {
+          if (laneJumps.length > 0) {
+            cause = 'FINGER_MERGE_JUMP';
+            const j0 = laneJumps[0];
+            detail = `长条按住期间发生单帧跳变 ${j0.ev.jumpPx}px（L${j0.ev.fromLane + 1}→L${j0.ev.toLane + 1}），疑似双指合并`;
+          } else {
+            cause = 'HOLD_DROP_OFFTRACK';
+            const remMs = Math.max(0, Math.round((m.noteTime + m.dur - m.dropAt) * 1000));
+            const snapTxt = m.activeSnap.length ? ('在屏指: ' + m.activeSnap.map(a => `L${a.lane + 1}(${a.contLane})`).join(', ')) : '当时全屏 0 指';
+            detail = `距尾端还剩 ${remMs}ms 时脱轨/松手（${snapTxt}）`;
+          }
+        } else if (unmatchedPtr.length > 0) {
+          cause = 'POINTER_ONLY_GAP';
+          const p0 = unmatchedPtr[0];
+          detail = `PointerEvent 在 ${p0.dtMs >= 0 ? '+' : ''}${p0.dtMs}ms 收到 L${p0.ev.lane + 1}(${p0.ev.contLane}) 按下，但 TouchEvent 丢包未触发！`;
+        } else if (laneJumps.length > 0 && sameLaneAnyInWin.length === 0) {
+          cause = 'FINGER_MERGE_JUMP';
+          const j0 = laneJumps[0];
+          detail = `该拍 ${j0.dtMs >= 0 ? '+' : ''}${j0.dtMs}ms 邻指单帧瞬移 ${j0.ev.jumpPx}px（L${j0.ev.fromLane + 1}→L${j0.ev.toLane + 1}），疑似电容屏两指合并`;
+        } else if (adjEmptyInWin.length > 0 && sameLaneAnyInWin.length === 0) {
+          cause = 'ADJ_LANE_DRIFT';
+          adjEmptyInWin.sort((a, b) => Math.abs(a.ev.contLane - m.lane) - Math.abs(b.ev.contLane - m.lane));
+          const a0 = adjEmptyInWin[0];
+          const offLane = Math.abs(a0.ev.contLane - m.lane);
+          detail = `在 ${a0.dtMs >= 0 ? '+' : ''}${a0.dtMs}ms 有空挥落点在 L${a0.ev.lane + 1}（距 L${m.lane + 1} 中心 ${offLane.toFixed(2)} 轨宽 > 0.72 补救上限，y=${a0.ev.y}）`;
+        } else if (sameLaneHitOther.length > 0) {
+          cause = 'JACK_OR_DOUBLE_DROP';
+          const h0 = sameLaneHitOther[0];
+          const hm = h0.ev.hitMeta;
+          const hmTxt = hm ? `命中了 ${fmtTime(hm.noteTime)} 的 L${hm.noteLane + 1} (${hm.diffMs >= 0 ? '+' : ''}${hm.diffMs}ms)` : '命中了相邻音符';
+          detail = `本轨 L${m.lane + 1} 在 ${h0.dtMs >= 0 ? '+' : ''}${h0.dtMs}ms 的落点${hmTxt}，本拍没有收到第二根新落指`;
+        } else if (sameLaneEmpty.length > 0) {
+          cause = 'TIMING_OUTSIDE_WIN';
+          sameLaneEmpty.sort((a, b) => Math.abs(a.dtMs) - Math.abs(b.dtMs));
+          const t0 = sameLaneEmpty[0];
+          detail = `本轨 L${m.lane + 1} 有落点但偏差 ${t0.dtMs >= 0 ? '+' : ''}${t0.dtMs}ms（超出当前 Good 窗 ±${goodMs}ms）`;
+        } else if (heldOnSameLane.length > 0) {
+          cause = 'STILL_HELD_NO_LIFT';
+          const h0 = heldOnSameLane[0];
+          detail = `落拍时手指已在 L${h0.lane + 1}(${h0.contLane}) 按住持续 ${h0.ageMs}ms 未抬起，单点需要抬手重按`;
+        } else if (nearSpikes.length > 0 || lagStarts.length > 0) {
+          cause = 'FRAME_OR_DISPATCH_LAG';
+          const sp = nearSpikes[0];
+          const lg = lagStarts[0];
+          detail = sp ? `该拍附近出现 ${sp.ev.gapMs}ms 掉帧卡顿` : `系统延迟 ${lg.ev.dispDelay}ms 才派发该次触控`;
+        } else {
+          cause = 'ZERO_BROWSER_SIGNAL';
+          const edgeTxt = (m.lane === 0 || m.lane === mMeta.cols - 1) ? '（边缘外轨）' : '';
+          const otherFull = nearStarts.filter(s => Math.abs(s.dtMs) <= 220);
+          const otherTxt = otherFull.length
+            ? `同窗内其他轨收到 ${otherFull.length} 次落指(${otherFull.slice(0, 3).map(s => `L${s.ev.lane + 1}@${s.dtMs >= 0 ? '+' : ''}${s.dtMs}ms`).join(',')})`
+            : '同窗内全屏 0 次新落指';
+          detail = `L${m.lane + 1}${edgeTxt} 前后 ±240ms Touch/Pointer 双总线均 0 信号；当时在屏 ${m.activeCount} 指；${otherTxt}`;
+        }
+
+        results.push({
+          miss: m, cause, detail,
+          nearStarts, unmatchedPtr, nearCancels, nearJumps, nearSpikes
+        });
+      }
+      this.cachedAnalyses = results;
+      return results;
+    },
+
+    buildTextReport() {
+      const m = this.meta || {};
+      const list = this.cachedAnalyses.length ? this.cachedAnalyses : this.analyzeAll();
+      const counts = {};
+      const byLane = new Array(m.cols || 6).fill(0);
+      for (const r of list) {
+        counts[r.cause] = (counts[r.cause] || 0) + 1;
+        if (r.miss.lane >= 0 && r.miss.lane < byLane.length) byLane[r.miss.lane]++;
+      }
+      const lines = [
+        `[PULSE v0.9.75 漏键黑匣子诊断报告]`,
+        `曲目: ${m.songTitle || '-'} | 模式: ${String(m.mode || '').toUpperCase()} ${String(m.diff || '').toUpperCase()} LV.${m.lv || 0} | 判定: ${m.judgeLabel || ''} (±${m.perfMs}/${m.greatMs}/${m.goodMs}ms) | Offset: ${m.offsetMs}ms`,
+        `视口: ${m.pw}x${m.ph} dpr=${m.dpr} rot=${m.rotated ? 1 : 0} | 键区跨度: spanW=${m.spanW} leftX=${m.leftX} judgeY=${m.judgeY} hitY=${m.hitY} recBotY=${m.recBotY}`,
+        `双总线统计: TouchStart=${this.stats.touchStarts} | PtrTouchDown=${this.stats.pointerDowns} | Diff补漏=${this.stats.diffRecovers} | TouchCancel=${this.stats.touchCancels} | PtrCancel=${this.stats.pointerCancels} | Blur=${this.stats.blurCount}`,
+        `多指与性能: 最大同屏=${this.stats.maxTouches}指(硬件上限${m.maxTouchPoints}) | 坐标跳变(>55px)=${this.stats.moveJumps}次 | 最大派发延迟=${this.stats.maxDispatchDelayMs}ms | 峰值帧间隔=${this.stats.maxFrameGapMs}ms(掉帧${this.stats.frameSpikes}次)`,
+        `总计 MISS: ${list.length} | 各轨分布: ${byLane.map((c, i) => `L${i + 1}:${c}`).join(' ')}`,
+        `归因汇总: ${Object.keys(counts).length ? Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${(DIAG_CAUSE_META[k] || {}).label || k}=${v}`).join(' | ') : '0 MISS (全连)'}`,
+        `--- 明细 (最多前 25 条) ---`
+      ];
+      for (const r of list.slice(0, 25)) {
+        const cm = DIAG_CAUSE_META[r.cause] || { label: r.cause };
+        const tStr = fmtTime(r.miss.noteTime) + '.' + String(Math.floor((r.miss.noteTime % 1) * 100)).padStart(2, '0');
+        lines.push(`#${r.miss.idx} ${tStr} L${r.miss.lane + 1}(${r.miss.noteType}${r.miss.kind === 'hold_drop' ? ':drop' : ''}) [${cm.label}] ${r.detail}`);
+      }
+      return lines.join('\n');
+    }
+  };
+
+  function syncResultDiagBar() {
+    const bar = document.getElementById('resDiagBar');
+    const info = document.getElementById('resDiagSummary');
+    if (!bar || !info) return;
+    if (settings.auto || !missDiag.meta) {
+      bar.classList.remove('show', 'has-miss');
+      return;
+    }
+    const analyses = missDiag.analyzeAll();
+    bar.classList.add('show');
+    bar.classList.toggle('has-miss', analyses.length > 0);
+    if (analyses.length === 0) {
+      info.textContent = `黑匣子：0 漏键 · Touch ${missDiag.stats.touchStarts} / Ptr ${missDiag.stats.pointerDowns} · 断触 ${missDiag.stats.touchCancels}`;
+    } else {
+      const cnt = {};
+      for (const a of analyses) cnt[a.cause] = (cnt[a.cause] || 0) + 1;
+      const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 2)
+        .map(([k, v]) => `${(DIAG_CAUSE_META[k] || {}).label || k}×${v}`).join(' · ');
+      info.textContent = `黑匣子捕获 ${analyses.length} 漏键：${top}`;
+    }
+  }
+
+  function drawMissDiagCanvas(selItem) {
+    const cv = document.getElementById('missDiagCanvas');
+    if (!cv || !missDiag.meta) return;
+    const dprC = Math.min(2, window.devicePixelRatio || 1);
+    const cssW = cv.clientWidth || 320;
+    const cssH = cv.clientHeight || 180;
+    if (cv.width !== Math.round(cssW * dprC) || cv.height !== Math.round(cssH * dprC)) {
+      cv.width = Math.round(cssW * dprC);
+      cv.height = Math.round(cssH * dprC);
+    }
+    const c = cv.getContext('2d');
+    c.setTransform(dprC, 0, 0, dprC, 0, 0);
+    c.clearRect(0, 0, cssW, cssH);
+    c.fillStyle = '#04070f';
+    c.fillRect(0, 0, cssW, cssH);
+
+    const meta = missDiag.meta;
+    const cols = Math.max(1, meta.cols || 6);
+    const padX = 16, padTop = 18, padBot = 22;
+    const plotW = Math.max(40, cssW - padX * 2);
+    const plotH = Math.max(40, cssH - padTop - padBot);
+    const laneW = plotW / cols;
+
+    // Map playfield (x, y) -> canvas (cx, cy)
+    const mapX = (px) => {
+      const norm = (px - meta.leftX) / Math.max(1, meta.spanW);
+      return padX + clamp(norm, -0.18, 1.18) * plotW;
+    };
+    const mapY = (py) => {
+      const topRef = Math.max(0, meta.judgeY - meta.ph * 0.42);
+      const botRef = meta.ph;
+      const ny = (py - topRef) / Math.max(1, botRef - topRef);
+      return padTop + clamp(ny, 0, 1) * plotH;
+    };
+
+    const yJudge = mapY(meta.judgeY);
+    const yBot = mapY(meta.recBotY);
+
+    // Draw receptor strip
+    c.fillStyle = 'rgba(56, 189, 248, 0.08)';
+    c.fillRect(padX, yJudge, plotW, Math.max(10, yBot - yJudge));
+    c.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    c.lineWidth = 1;
+    c.beginPath(); c.moveTo(padX, yJudge); c.lineTo(padX + plotW, yJudge); c.stroke();
+
+    // Draw vertical lane dividers & labels
+    for (let i = 0; i <= cols; i++) {
+      const lx = padX + i * laneW;
+      c.strokeStyle = (i === 0 || i === cols) ? 'rgba(148, 163, 184, 0.45)' : 'rgba(148, 163, 184, 0.22)';
+      c.lineWidth = (i === 0 || i === cols) ? 1.4 : 1;
+      c.beginPath(); c.moveTo(lx, padTop); c.lineTo(lx, padTop + plotH); c.stroke();
+      if (i < cols) {
+        c.fillStyle = '#94a3b8';
+        c.font = '800 10px ui-monospace, monospace';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('L' + (i + 1), lx + laneW * 0.5, cssH - 10);
+      }
+    }
+
+    if (!selItem) {
+      // Overview mode: per-lane MISS bars + all empty taps plotted
+      const laneCounts = new Array(cols).fill(0);
+      for (const r of missDiag.cachedAnalyses) {
+        if (r.miss.lane >= 0 && r.miss.lane < cols) laneCounts[r.miss.lane]++;
+      }
+      const maxC = Math.max(1, ...laneCounts);
+      for (let i = 0; i < cols; i++) {
+        if (laneCounts[i] <= 0) continue;
+        const barH = (laneCounts[i] / maxC) * (plotH * 0.62);
+        c.fillStyle = 'rgba(251, 113, 133, 0.24)';
+        c.fillRect(padX + i * laneW + 4, padTop + plotH - barH, laneW - 8, barH);
+        c.strokeStyle = 'rgba(251, 113, 133, 0.72)';
+        c.strokeRect(padX + i * laneW + 4, padTop + plotH - barH, laneW - 8, barH);
+        c.fillStyle = '#fda4af';
+        c.font = '900 11px ui-monospace, monospace';
+        c.textAlign = 'center'; c.textBaseline = 'bottom';
+        c.fillText(String(laneCounts[i]), padX + (i + 0.5) * laneW, padTop + plotH - barH - 2);
+      }
+      for (const ev of missDiag.events) {
+        if (ev.kind === 'tStart' && !ev.hitKind) {
+          c.fillStyle = 'rgba(251, 191, 36, 0.55)';
+          c.beginPath(); c.arc(mapX(ev.x), mapY(ev.y), 2.8, 0, Math.PI * 2); c.fill();
+        }
+      }
+      c.fillStyle = '#64748b';
+      c.font = '700 9.5px ui-monospace, monospace';
+      c.textAlign = 'left'; c.textBaseline = 'top';
+      c.fillText('柱高 = 各轨漏键数 · 黄点 = 全曲空挥落点', 6, 4);
+      return;
+    }
+
+    // Single MISS inspector mode
+    const m = selItem.miss;
+    const mlx = padX + m.lane * laneW;
+    c.fillStyle = 'rgba(251, 113, 133, 0.18)';
+    c.fillRect(mlx, padTop, laneW, plotH);
+    c.strokeStyle = '#fb7185';
+    c.lineWidth = 1.6;
+    c.strokeRect(mlx + 0.8, padTop + 0.8, laneW - 1.6, plotH - 1.6);
+
+    // Draw seam rescue bounds (±0.72 around lane center)
+    const resL = padX + Math.max(0, m.lane + 0.5 - 0.72) * laneW;
+    const resR = padX + Math.min(cols, m.lane + 0.5 + 0.72) * laneW;
+    c.save();
+    c.setLineDash([3, 3]);
+    c.strokeStyle = 'rgba(56, 189, 248, 0.50)';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(resL, padTop); c.lineTo(resL, padTop + plotH);
+    c.moveTo(resR, padTop); c.lineTo(resR, padTop + plotH);
+    c.stroke();
+    c.restore();
+
+    // Draw held fingers at miss time
+    for (const a of (m.activeSnap || [])) {
+      const ax = mapX(a.x), ay = mapY(a.y);
+      c.save();
+      c.setLineDash([2, 2]);
+      c.strokeStyle = '#fde047'; c.lineWidth = 1.6;
+      c.beginPath(); c.arc(ax, ay, 8, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = '#fef08a';
+      c.font = '700 8.5px ui-monospace, monospace';
+      c.textAlign = 'center'; c.textBaseline = 'top';
+      c.fillText(`按住${a.ageMs}ms`, ax, ay + 9);
+      c.restore();
+    }
+
+    // Draw move jumps
+    for (const j of (selItem.nearJumps || [])) {
+      const x0 = mapX(j.ev.fromX), y0 = mapY(j.ev.fromY);
+      const x1 = mapX(j.ev.x), y1 = mapY(j.ev.y);
+      c.strokeStyle = '#fb923c'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+      c.fillStyle = '#fb923c';
+      c.beginPath(); c.arc(x1, y1, 4, 0, Math.PI * 2); c.fill();
+    }
+
+    // Draw unmatched Pointer-only taps
+    for (const p of (selItem.unmatchedPtr || [])) {
+      const px = mapX(p.ev.x), py = mapY(p.ev.y);
+      c.fillStyle = '#c084fc';
+      c.beginPath(); c.moveTo(px, py - 6); c.lineTo(px + 6, py + 5); c.lineTo(px - 6, py + 5); c.closePath(); c.fill();
+      c.font = '800 9px ui-monospace, monospace';
+      c.textAlign = 'center'; c.textBaseline = 'bottom';
+      c.fillText(`PTR ${p.dtMs >= 0 ? '+' : ''}${p.dtMs}ms`, px, py - 7);
+    }
+
+    // Draw near TouchStarts
+    for (const s of (selItem.nearStarts || [])) {
+      const sx = mapX(s.ev.x), sy = mapY(s.ev.y);
+      const col = s.ev.hitKind ? '#34d399' : '#fbbf24';
+      c.fillStyle = col;
+      c.beginPath(); c.arc(sx, sy, 5, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#04070f'; c.lineWidth = 1.2; c.stroke();
+      c.fillStyle = col;
+      c.font = '800 9px ui-monospace, monospace';
+      c.textAlign = 'center'; c.textBaseline = 'bottom';
+      c.fillText(`${s.dtMs >= 0 ? '+' : ''}${s.dtMs}ms`, sx, sy - 6);
+    }
+
+    c.fillStyle = '#94a3b8';
+    c.font = '700 9.5px ui-monospace, monospace';
+    c.textAlign = 'left'; c.textBaseline = 'top';
+    c.fillText(`#${m.idx} L${m.lane + 1} · 虚线=0.72轨缝补救边界 · 窗口±260ms`, 6, 4);
+  }
+
+  function renderMissDiagModal() {
+    const analyses = missDiag.analyzeAll();
+    const meta = missDiag.meta;
+    const setT = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+    if (!meta) {
+      setT('missDiagMeta', '暂无局内记录');
+      setT('missDiagVerdictTitle', '暂无本局采样数据');
+      setT('missDiagVerdictSub', '请先开一局正常游玩，出现漏键后暂停或打完结算即可点开查看归因。');
+      return;
+    }
+
+    setT('missDiagMeta', `${meta.songTitle} · ${meta.mode.toUpperCase()} ${meta.diff.toUpperCase()} LV.${meta.lv} · ${meta.pw}×${meta.ph} · ${analyses.length} MISS`);
+    setT('diagBusCounts', `${missDiag.stats.touchStarts} / ${missDiag.stats.pointerDowns}`);
+    setT('diagBusAnom', `${missDiag.stats.touchCancels + missDiag.stats.pointerCancels} / ${missDiag.stats.diffRecovers} / ${missDiag.stats.moveJumps}`);
+    setT('diagBusMulti', `${missDiag.stats.maxTouches} 指 · ${missDiag.stats.maxDispatchDelayMs}ms`);
+    setT('diagBusFrame', `${missDiag.stats.maxFrameGapMs || 16}ms · ${missDiag.stats.frameSpikes}次`);
+
+    // Tally causes
+    const counts = {};
+    for (const r of analyses) counts[r.cause] = (counts[r.cause] || 0) + 1;
+    const sortedCauses = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+
+    // Verdict banner
+    const vBox = document.getElementById('missDiagVerdict');
+    if (vBox) {
+      vBox.className = 'diag-verdict-banner ' + (analyses.length === 0 ? 'ok' : (counts.ZERO_BROWSER_SIGNAL || counts.TOUCH_CANCEL || counts.POINTER_ONLY_GAP ? 'err' : 'warn'));
+    }
+    if (analyses.length === 0) {
+      setT('missDiagVerdictTitle', '本局 0 漏键！当前双总线与多指采样正常');
+      setT('missDiagVerdictSub', `共捕获 ${missDiag.stats.touchStarts} 次 TouchStart、最高同屏 ${missDiag.stats.maxTouches} 指、断触 ${missDiag.stats.touchCancels} 次、Diff 补漏救回 ${missDiag.stats.diffRecovers} 指。`);
+    } else {
+      const [topKey, topCnt] = sortedCauses[0];
+      const topMeta = DIAG_CAUSE_META[topKey] || { label: topKey, short: '' };
+      const pct = Math.round((topCnt / analyses.length) * 100);
+      setT('missDiagVerdictTitle', `首要原因：${topMeta.label}（占比 ${pct}% · ${topCnt}/${analyses.length} 次）`);
+      let advice = topMeta.short;
+      if (topKey === 'ZERO_BROWSER_SIGNAL') {
+        advice += ' —— 说明并非判定代码吃键，而是浏览器压根没收到这根指头（可重点排查钢化膜/高密度同排多指串扰/屏幕边缘防误触，或复制报告发给 AI 对照）。';
+      } else if (topKey === 'POINTER_ONLY_GAP') {
+        advice += ' —— 重大发现！PointerEvent 能收到但 TouchEvent 漏了，把报告复制发给 AI 就能立刻改成混合双总线根治！';
+      } else if (topKey === 'ADJ_LANE_DRIFT') {
+        advice += ' —— 看左侧落点图黄点偏向哪一侧，如果是固定偏左/偏右或整体偏宽，可以针对性微调轨道宽度或分轨区。';
+      } else if (topKey === 'STILL_HELD_NO_LIFT') {
+        advice += ' —— 打快段时某根指头没完全离开玻璃就继续按，玻璃屏电容没断开所以不会触发新的按下事件。';
+      }
+      setT('missDiagVerdictSub', advice);
+    }
+
+    // Filter pills
+    const pillsEl = document.getElementById('missDiagPills');
+    if (pillsEl) {
+      pillsEl.innerHTML = '';
+      const mkPill = (key, txt, cls) => {
+        const b = document.createElement('button');
+        b.className = `diag-cause-pill ${cls || ''}${missDiag.filterCause === key ? ' active' : ''}`;
+        b.textContent = txt;
+        b.addEventListener('click', () => {
+          missDiag.filterCause = key;
+          missDiag.selectedIdx = -1;
+          renderMissDiagModal();
+        });
+        pillsEl.appendChild(b);
+      };
+      mkPill('ALL', `全部 (${analyses.length})`, '');
+      for (const [k, cnt] of sortedCauses) {
+        const cm = DIAG_CAUSE_META[k] || { label: k, cls: '' };
+        mkPill(k, `${cm.label} ${cnt}`, cm.cls);
+      }
+    }
+
+    // Miss list
+    const listEl = document.getElementById('missDiagList');
+    const filtered = missDiag.filterCause === 'ALL' ? analyses : analyses.filter(a => a.cause === missDiag.filterCause);
+    if (listEl) {
+      listEl.innerHTML = '';
+      if (!filtered.length) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'padding:22px 10px;text-align:center;color:#64748b;font-size:12px;';
+        empty.textContent = analyses.length ? '当前筛选分类下无记录' : '本局暂无漏键记录';
+        listEl.appendChild(empty);
+      } else {
+        for (let i = 0; i < filtered.length; i++) {
+          const item = filtered[i];
+          const cm = DIAG_CAUSE_META[item.cause] || { label: item.cause, color: '#e2e8f0' };
+          const btn = document.createElement('button');
+          btn.className = 'diag-miss-item' + (missDiag.selectedIdx === item.miss.idx ? ' selected' : '');
+          const tStr = fmtTime(item.miss.noteTime) + '.' + String(Math.floor((item.miss.noteTime % 1) * 100)).padStart(2, '0');
+          btn.innerHTML = `
+            <div class="diag-mi-top">
+              <span>#${item.miss.idx} · ${tStr} · L${item.miss.lane + 1} (${item.miss.noteType.toUpperCase()}${item.miss.kind === 'hold_drop' ? ' 断条' : ''})</span>
+              <span style="color:${cm.color};">[${cm.label}]</span>
+            </div>
+            <div class="diag-mi-desc">${item.detail}</div>
+            <div class="diag-mi-raw">同窗Touch=${item.nearStarts.length} · 仅Ptr=${item.unmatchedPtr.length} · 在屏=${item.miss.activeCount}指 · 掉帧=${item.nearSpikes.length}</div>
+          `;
+          btn.addEventListener('click', () => {
+            missDiag.selectedIdx = item.miss.idx;
+            renderMissDiagModal();
+          });
+          listEl.appendChild(btn);
+        }
+      }
+    }
+
+    const selItem = analyses.find(a => a.miss.idx === missDiag.selectedIdx) || null;
+    setT('missDiagMapTitle', selItem ? `单拍尸检图：#${selItem.miss.idx} L${selItem.miss.lane + 1}` : '全曲漏键与空挥落点总览');
+    requestAnimationFrame(() => drawMissDiagCanvas(selItem));
+  }
+
+  function openMissDiagModal() {
+    const ov = document.getElementById('missDiagOverlay');
+    if (!ov) return;
+    // Match current rotation container (either rotated gameplay pause or rotated menu/result)
+    const { ls4k, menuRot } = getPlayfieldMetrics();
+    const useRot = (game.phase === 'PAUSED' && ls4k && W < H) || (game.phase !== 'PAUSED' && menuRot);
+    if (useRot) {
+      const deg = settings.landscapeFlip ? -90 : 90;
+      ov.style.width = H + 'px'; ov.style.height = W + 'px';
+      ov.style.right = 'auto'; ov.style.bottom = 'auto';
+      ov.style.transformOrigin = '0 0';
+      ov.style.left = settings.landscapeFlip ? '0px' : (W + 'px');
+      ov.style.top = settings.landscapeFlip ? (H + 'px') : '0px';
+      ov.style.transform = `rotate(${deg}deg)`;
+    } else {
+      ov.style.width = ''; ov.style.height = ''; ov.style.left = ''; ov.style.top = '';
+      ov.style.right = ''; ov.style.bottom = ''; ov.style.transformOrigin = ''; ov.style.transform = '';
+    }
+    missDiag.selectedIdx = -1;
+    missDiag.filterCause = 'ALL';
+    ov.classList.add('active');
+    renderMissDiagModal();
+  }
+
+  function closeMissDiagModal() {
+    const ov = document.getElementById('missDiagOverlay');
+    if (ov) ov.classList.remove('active');
+  }
+
+  function copyMissDiagReport() {
+    const txt = missDiag.buildTextReport();
+    const okToast = () => showToast('✓ 已复制漏键诊断报告，可直接粘贴发给 AI', 2600, true);
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(txt).then(okToast).catch(() => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = txt; ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+          document.body.appendChild(ta); ta.focus(); ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          okToast();
+        } catch (_) {
+          showToast('复制受限，请截屏本页面发给 AI', 2600, true);
+        }
+      });
+    } else {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = txt; ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        okToast();
+      } catch (_) {
+        showToast('复制受限，请截屏本页面发给 AI', 2600, true);
+      }
+    }
+  }
+
   const touchDebugRings = [];
   function recordTouchDebugDot(pt, lane, hitKind) {
     if (!settings.touchDebug || !pt) return;
@@ -25630,15 +26496,17 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
     return { lane, contLane, pt };
   }
 
-  function handlePlayPointerStart(pid, clientX, clientY) {
+  function handlePlayPointerStart(pid, clientX, clientY, diagSrc = 'changed', eTimeStamp = 0, touchCount = 0) {
     if (game.phase !== 'PLAYING') return;
     if (activePointers.has(pid)) handlePlayPointerEnd(pid);
+    const downAt = performance.now();
     if (game.mode === '1k') {
       const _pt1 = screenToPlayfield(clientX, clientY);
-      activePointers.set(pid, { lane: 0, contLane: 0, pt: _pt1 });
+      activePointers.set(pid, { lane: 0, contLane: 0, pt: _pt1, downAt });
       game.singlePressCount++;
       const hitKind = triggerDown(0, 'ptr:' + pid);
       recordTouchDebugDot(_pt1, 0, hitKind);
+      missDiag.recordStart(pid, _pt1, 0, 0, hitKind, diagSrc, eTimeStamp, touchCount || activePointers.size);
     } else if (game.mode === '2k') {
       const _m = getPlayfieldMetrics(), _g = getFallingGeom(_m.pw, _m.ph, 2, _m.ls4k, isRmarkSkin(getActiveSkinId('2k')));
       const _pt = screenToPlayfield(clientX, clientY);
@@ -25646,17 +26514,19 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
       const _norm = ((_pt.x - (_m.pw - _spanW) * 0.5) / _spanW) * 2;
       const lane = clamp(Math.floor(_norm), 0, 1);
       const contLane = clamp(_norm - 0.5, 0, 1);
-      activePointers.set(pid, { lane, contLane, pt: _pt });
+      activePointers.set(pid, { lane, contLane, pt: _pt, downAt });
       syncLanePressedFromInputs();
       const hitKind = triggerDown(lane, 'ptr:' + pid, contLane);
       recordTouchDebugDot(_pt, lane, hitKind);
+      missDiag.recordStart(pid, _pt, lane, contLane, hitKind, diagSrc, eTimeStamp, touchCount || activePointers.size);
     } else {
       const { lane, contLane, pt } = get4kPointerLane(clientX, clientY);
-      const ptrObj = { lane, contLane, pt, startX: pt.x, startLane: lane, lastX: pt.x, swipeDx: 0, lastTapAt: 0, lastFlickAt: 0 };
+      const ptrObj = { lane, contLane, pt, downAt, startX: pt.x, startLane: lane, lastX: pt.x, lastY: pt.y, swipeDx: 0, lastTapAt: 0, lastFlickAt: 0 };
       activePointers.set(pid, ptrObj);
       syncLanePressedFromInputs();
       const hitKind = triggerDown(lane, 'ptr:' + pid, contLane);
       recordTouchDebugDot(pt, lane, hitKind);
+      missDiag.recordStart(pid, pt, lane, contLane, hitKind, diagSrc, eTimeStamp, touchCount || activePointers.size);
       if (hitKind === 'tap' || hitKind === 'hold') {
         ptrObj.lastTapAt = performance.now();
       } else if (hitKind === 'flick') {
@@ -25673,6 +26543,11 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
       return;
     }
     const { lane, contLane, pt } = get4kPointerLane(clientX, clientY);
+    const prevPt = st.pt || { x: st.lastX, y: st.lastY || pt.y };
+    const jumpDist = Math.hypot(pt.x - prevPt.x, pt.y - prevPt.y);
+    if (jumpDist >= 55) {
+      missDiag.recordMoveJump(pid, prevPt, pt, st.lane, lane, jumpDist);
+    }
     const stepDx = pt.x - st.lastX;
     // 反向滑动时立刻清空累计位移，确保来回滑键瞬间响应不卡顿
     if (stepDx !== 0 && st.swipeDx !== 0 && Math.sign(stepDx) !== Math.sign(st.swipeDx)) {
@@ -25692,7 +26567,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
         st.swipeDx = 0; st.startX = pt.x; st.startLane = lane; st.lastFlickAt = nowMs;
       }
     }
-    st.lane = lane; st.contLane = contLane; st.lastX = pt.x; st.pt = pt;
+    st.lane = lane; st.contLane = contLane; st.lastX = pt.x; st.lastY = pt.y; st.pt = pt;
     syncLanePressedFromInputs();
   }
 
@@ -25709,7 +26584,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
     }
   }
 
-  // v0.9.74: 原生多点 TouchEvent 全量差分补漏引擎（同时扫描 changedTouches 与 e.touches，捕获 iPadOS 高频多指合并/丢帧新指）
+  // v0.9.74/v0.9.75: 原生多点 TouchEvent 全量差分补漏引擎 + 被动 PointerEvent 双总线对照旁路监听
   const USE_NATIVE_TOUCH_GAMEPLAY = ('ontouchstart' in window) || (typeof TouchEvent !== 'undefined' && (navigator.maxTouchPoints || 0) > 0);
   let _sawNativeTouchEvent = false;
   if (USE_NATIVE_TOUCH_GAMEPLAY) {
@@ -25735,13 +26610,14 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
       reconcileActiveTouches(e.touches);
       let handled = false;
       const seenNow = new Set();
+      const tc = e.touches ? e.touches.length : 1;
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
-        if (isPlayingHudBtn(t)) continue;
+        if (isPlayingHudBtn(t)) { missDiag.stats.hudBtnSkips++; continue; }
         const pid = 't_' + t.identifier;
         seenNow.add(pid);
         handled = true;
-        handlePlayPointerStart(pid, t.clientX, t.clientY);
+        handlePlayPointerStart(pid, t.clientX, t.clientY, 'changed', e.timeStamp, tc);
       }
       // 补漏兜底：若 e.touches 中存在尚未注册的新落指（WebKit 高频同帧合并/倒计时交界落指），立即补触发按下
       for (let i = 0; i < e.touches.length; i++) {
@@ -25749,7 +26625,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
         const pid = 't_' + t.identifier;
         if (seenNow.has(pid) || activePointers.has(pid) || isPlayingHudBtn(t)) continue;
         handled = true;
-        handlePlayPointerStart(pid, t.clientX, t.clientY);
+        handlePlayPointerStart(pid, t.clientX, t.clientY, 'diff', e.timeStamp, tc);
       }
       if (handled && e.cancelable) e.preventDefault();
     }, { passive: false, capture: true });
@@ -25758,13 +26634,14 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
       if (game.phase !== 'PLAYING') return;
       reconcileActiveTouches(e.touches);
       let handled = false;
+      const tc = e.touches ? e.touches.length : 1;
       for (let i = 0; i < e.touches.length; i++) {
         const t = e.touches[i];
         const pid = 't_' + t.identifier;
         if (!activePointers.has(pid)) {
           if (isPlayingHudBtn(t)) continue;
           handled = true;
-          handlePlayPointerStart(pid, t.clientX, t.clientY);
+          handlePlayPointerStart(pid, t.clientX, t.clientY, 'move_diff', e.timeStamp, tc);
           continue;
         }
         handled = true;
@@ -25774,6 +26651,9 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
     }, { passive: false, capture: true });
 
     const onNativeTouchEnd = (e) => {
+      if (e.type === 'touchcancel' && game.phase === 'PLAYING') {
+        missDiag.recordCancel('touchcancel', e.changedTouches ? e.changedTouches.length : 0, e.touches ? e.touches.length : 0);
+      }
       let handled = false;
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
@@ -25789,6 +26669,18 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
     window.addEventListener('touchend', onNativeTouchEnd, { passive: false, capture: true });
     window.addEventListener('touchcancel', onNativeTouchEnd, { passive: false, capture: true });
 
+    // 被动双总线旁路观测：绝不干扰游戏判定，仅用于记录 PointerEvent 是否收到了 TouchEvent 漏掉的指头
+    window.addEventListener('pointerdown', (e) => {
+      if (game.phase !== 'PLAYING' || e.pointerType !== 'touch') return;
+      if (e.target && e.target.closest && e.target.closest('#btnPause, #btnBackToStudioHud')) return;
+      const mapped = isMultiKeyMode(game.mode) ? get4kPointerLane(e.clientX, e.clientY) : { lane: 0, contLane: 0, pt: screenToPlayfield(e.clientX, e.clientY) };
+      missDiag.recordStart('p_' + e.pointerId, mapped.pt, mapped.lane, mapped.contLane, false, 'ptr_obs', e.timeStamp, activePointers.size);
+    }, { capture: true, passive: true });
+    window.addEventListener('pointercancel', (e) => {
+      if (game.phase !== 'PLAYING' || e.pointerType !== 'touch') return;
+      missDiag.recordCancel('pointercancel', 1, activePointers.size);
+    }, { capture: true, passive: true });
+
     const blockPlayGesture = (e) => { if (game.phase === 'PLAYING' && e.cancelable) e.preventDefault(); };
     window.addEventListener('gesturestart', blockPlayGesture, { passive: false, capture: true });
     window.addEventListener('gesturechange', blockPlayGesture, { passive: false, capture: true });
@@ -25800,7 +26692,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
     if (e.target && e.target.closest && e.target.closest('[data-ui="true"]')) return;
     if (game.phase !== 'PLAYING') return;
     e.preventDefault();
-    handlePlayPointerStart(e.pointerId, e.clientX, e.clientY);
+    handlePlayPointerStart(e.pointerId, e.clientX, e.clientY, 'ptr', e.timeStamp, activePointers.size + 1);
   }, { passive: false });
 
   window.addEventListener('pointermove', (e) => {
@@ -25833,7 +26725,9 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
       if (now - lastMenuPaintAt < minGap) { return; }
       lastMenuPaintAt = now;
     }
-    const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    const rawDtMs = now - lastT;
+    if (game.phase === 'PLAYING' && !game.autoRetrying && rawDtMs > 0 && rawDtMs < 600) missDiag.recordFrameSpike(now, rawDtMs);
+    const dt = Math.min(0.05, rawDtMs / 1000); lastT = now;
     fpsFrames++;
     if (now - fpsLastMark >= 250) {
       fpsSmooth = Math.round((fpsFrames * 1000) / Math.max(1, now - fpsLastMark));
@@ -25924,6 +26818,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
                 if (judgeT - n.offTrackSince > graceSec && judgeT < n.time + n.dur - 0.16 * playRate) {
                   const remTicks = Math.max(0, n.tickTimes.length - n.nextTickIdx);
                   n.judged = true; n.holding = false;
+                  missDiag.recordMiss('hold_drop', n, judgeT, playRate, roundedLn);
                   registerMissUnits(remTicks + 1);
                   continue;
                 }
@@ -25956,6 +26851,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
               }
             } else if ((judgeT - n.time) / playRate > getJudgeWindows().good) {
               n.judged = true;
+              missDiag.recordMiss('note', n, judgeT, playRate);
               const missUnits = isLong ? (2 + n.tickTimes.length) : 1;
               registerMissUnits(missUnits);
             }
@@ -29687,6 +30583,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
   window.addEventListener('pageshow', (e) => { if (e.persisted) handleReturnForeground(); });
   window.addEventListener('focus', () => { if (document.visibilityState === 'visible') audio.onForeground(); });
   window.addEventListener('blur', () => {
+    if (game.phase === 'PLAYING' && typeof missDiag !== 'undefined') missDiag.recordCancel('blur', activePointers.size, 0);
     heldKeys.clear(); activePointers.clear(); touchDebugRings.length = 0;
     game.lanePressed = new Array(getLaneCount(game.mode)).fill(false); game.singlePressCount = 0;
   });
@@ -34290,7 +35187,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
 
       const manifest = {
         format: 'pulse_song_pack_v1',
-        version: '0.9.74',
+        version: '0.9.75',
         exportedAt: Date.now(),
         pack: pk,
         songs: packSongs,
@@ -35992,7 +36889,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
 
     const manifest = {
       format: 'pulse_full_backup_v1',
-      version: '0.9.74',
+      version: '0.9.75',
       exportedAt: Date.now(),
       volumeInfo: volumeInfo || null,
       settings: includeCoreArchive ? settings : null,
@@ -36631,6 +37528,12 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
   onEl('btnResRetry', 'click', () => { stopResultRevealAnim(false); startGame(game.song, game.mode, 0, false, game.diff); });
   onEl('btnResEdit', 'click', () => { stopResultRevealAnim(false); openStudio(game.song, game.mode, 0, game.diff); });
   onEl('btnResMenu', 'click', () => { stopResultRevealAnim(false); returnToMenu(); });
+  onEl('btnPauseDiag', 'click', openMissDiagModal);
+  onEl('btnResOpenDiag', 'click', openMissDiagModal);
+  onEl('btnCloseMissDiag', 'click', closeMissDiagModal);
+  onEl('btnCopyMissDiag', 'click', copyMissDiagReport);
+  onEl('btnDiagOverview', 'click', () => { missDiag.selectedIdx = -1; renderMissDiagModal(); });
+  onEl('missDiagOverlay', 'click', (e) => { if (e.target && e.target.id === 'missDiagOverlay') closeMissDiagModal(); });
 
   // 写谱工坊按钮事件
   onEl('stBackBtn', 'click', returnToMenu);
