@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='55%25' stop-color='%23e0f2fe'/%3E%3Cstop offset='100%25' stop-color='%23fde047'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='%23060a14'/%3E%3Cpath d='M32 6L54 24L45.5 27.2L32 15.6L15.2 29.8L9 32.2Z' fill='url(%23g)'/%3E%3Cpath d='M32 58L10 40L18.5 36.8L32 48.4L48.8 34.2L55 31.8Z' fill='url(%23g)' opacity='0.88'/%3E%3Cpath d='M6 40.5L58 21.5L54.8 25.4L9.2 42.4Z' fill='url(%23b)'/%3E%3Cpolygon points='32,24 40,32 32,40 24,32' fill='url(%23b)'/%3E%3C/svg%3E">
-<title>PULSE 律动终端 v0.9.67 — 五模式音游与写谱工坊</title>
+<title>PULSE 律动终端 v0.9.69 — 五模式音游与写谱工坊</title>
 <style>
   /* ==================== 1. 主题变量与基础重置 ==================== */
   :root {
@@ -1068,6 +1068,7 @@
   .pair-audio-status.ready { border-color: var(--emerald); color: var(--emerald); background: var(--emerald-soft); }
   select.input-field { cursor: pointer; }
   #chartImportOverlay { z-index: 60; }
+  #audioImportOverlay { z-index: 68; }
   #confirmOverlay { z-index: 78; }
 
   /* v0.1.8-5: 结算页一键延迟校准条 & 紧凑分档选钮 */
@@ -11295,7 +11296,7 @@
         </div>
       </div>
 
-      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.67 · GitHub Pages 瘦身部署版（内置媒体与 lamejs 独立按需加载 + 低内存游标统计 / 桌面流式直写 / 手机 65MB 自动分卷完整备份）</div>
+      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.69 · GitHub Pages 瘦身部署版（导入歌曲可选自动生成谱面或空谱 + 内置媒体与 lamejs 独立按需加载）</div>
     </div>
   </div>
 
@@ -11695,6 +11696,86 @@
       <div class="grid-2">
         <button class="btn" id="btnCancelChartImport">取消</button>
         <button class="btn btn-primary" id="btnConfirmChartImport">确认导入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 本地歌曲导入配置弹窗 (v0.9.69)：可选是否自动生成谱面 -->
+  <div class="overlay" id="audioImportOverlay" data-ui="true" data-menu-rot="1">
+    <div class="modal" data-ui="true">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div class="modal-title">导入歌曲 · IMPORT AUDIO</div>
+          <span class="lv-badge local" id="audImpFormatBadge">AUDIO</span>
+        </div>
+        <button class="icon-btn" id="btnCloseAudioImport" data-ui="true">✕</button>
+      </div>
+
+      <div class="pair-summary-bar mono" id="audImpSummary">正在读取音频信息...</div>
+
+      <div class="grid-2">
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>曲名 Title</span></div>
+          <input type="text" class="input-field" id="audImpTitle" placeholder="Song Title" maxlength="40">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>曲师 Artist</span></div>
+          <input type="text" class="input-field" id="audImpArtist" placeholder="Local Import" maxlength="40">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>BPM</span></div>
+          <input type="number" class="input-field mono" id="audImpBpm" min="40" max="300" step="0.5" value="128">
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>首拍偏移 (ms)</span></div>
+          <input type="number" class="input-field mono" id="audImpOffset" step="1" value="0">
+        </div>
+      </div>
+
+      <div class="ctrl-row" data-ui="true">
+        <div class="ctrl-label">
+          <span>谱面处理方式 Chart Generation</span>
+          <span class="mono" style="font-size:10px; color:var(--text-muted);">自动记住上次选择</span>
+        </div>
+        <div class="mode-tabs" data-ui="true">
+          <button class="mode-tab active" id="audImpTabAuto" data-ui="true">
+            <div class="mode-tab-title">自动生成全分区谱面</div>
+            <div class="mode-tab-sub">生成 1K~6K 全部难度，导入即可游玩</div>
+          </button>
+          <button class="mode-tab" id="audImpTabEmpty" data-ui="true">
+            <div class="mode-tab-title">仅导入歌曲（不生成）</div>
+            <div class="mode-tab-sub">保留空谱与节拍网格，适合手写或配谱</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="pair-box" id="audImpAutoStyleBox" data-ui="true">
+        <div class="ctrl-label">
+          <span>自动打谱风格 Auto-Chart Style</span>
+          <span class="mono" style="font-size:10px; color:var(--text-muted);">后续可在工坊重新生成</span>
+        </div>
+        <div class="grid-2" id="audImpStyleGrid" data-ui="true">
+          <button class="chip-btn active" data-audstyle="slide" data-ui="true">折线滑键流 (Slide)</button>
+          <button class="chip-btn" data-audstyle="key" data-ui="true">纯键纯享流 (Key Only)</button>
+        </div>
+      </div>
+
+      <div class="pair-box" id="audImpEmptyOptBox" style="display:none;" data-ui="true">
+        <label class="chk-row" id="audImpOpenStudioRow" data-ui="true">
+          <input type="checkbox" id="audImpOpenStudioChk">
+          <span>导入后直接进入写谱工坊编写谱面</span>
+        </label>
+        <div style="font-size:11px; color:var(--text-sub); line-height:1.45;">
+          全部分区将保持空谱，已自动完成 BPM 测速与首拍对拍，可随时手写、一键自动生成或导入外部谱面绑定。
+        </div>
+      </div>
+
+      <div class="grid-2" data-ui="true">
+        <button class="btn" id="btnCancelAudioImport" data-ui="true">取消</button>
+        <button class="btn btn-primary" id="btnConfirmAudioImport" data-ui="true">确认导入</button>
       </div>
     </div>
   </div>
@@ -12512,7 +12593,7 @@
     bgImageEnabled: true, bgDim: 75, trackTrapezoid: 75, trackWidthP: 100, trackJudgeYP: 0, trackTrapP: 75, trackWidthL: 100, trackJudgeYL: 0, trackTrapL: 75, trackKeyHP: 85, trackKeyHL: 58, hideHudBottom: false, previewEnabled: true,
     landscape4k: true, landscapeFlip: false, menuLandscape: false,
     customSongOrder: [], hiddenSongIds: [], lastSongId: null, activePackId: '__all__', lastNonFavPackId: '__all__',
-    studioSnapEnabled: true, studioSnap: 4, autoChartStyle: 'slide',
+    studioSnapEnabled: true, studioSnap: 4, autoChartStyle: 'slide', importAutoChart: true,
     activeStyleId: 'builtin_balanced', blendStyleId: '', blendWeight: 0,
     skin4k: 'ui_poster', skin2k: 'ui_poster', skin1k: 'ui_poster', v095DefaultRefreshApplied: true,
     modMirror: false, modRate: 1.0, modSudden: 0, modHidden: 0, modAutoRetry: 'off',
@@ -12582,6 +12663,7 @@
   if (!JUDGE_PRESETS[settings.judgePreset]) settings.judgePreset = 'standard';
   if (!FALL_CURVES[settings.fallCurve]) settings.fallCurve = 'soft';
   if (settings.autoChartStyle !== 'slide' && settings.autoChartStyle !== 'key') settings.autoChartStyle = 'slide';
+  if (typeof settings.importAutoChart !== 'boolean') settings.importAutoChart = true;
   settings.modMirror = !!settings.modMirror;
   settings.modRate = PLAY_RATES.includes(Number(settings.modRate)) ? Number(settings.modRate) : 1.0;
   settings.modSudden = SUDDEN_STEPS.includes(Number(settings.modSudden)) ? Number(settings.modSudden) : 0;
@@ -13369,10 +13451,17 @@
       this.activePlaySongId = audioBuffer && audioBuffer._pulseSongId ? audioBuffer._pulseSongId : this.activePlaySongId;
       this.syncMusicNormGains(false);
       src.connect(sg).connect(this.songNormGain || this.musicGain);
-      if (offsetSec < 0) src.start(startAt, 0);
-      else if (offsetSec < audioBuffer.duration) src.start(nowT, offsetSec);
-      this.source = src;
-      this.sourceGain = sg;
+      let startedAudio = false;
+      if (offsetSec < 0) { src.start(startAt, 0); startedAudio = true; }
+      else if (offsetSec < audioBuffer.duration) { src.start(nowT, offsetSec); startedAudio = true; }
+      if (startedAudio) {
+        this.source = src;
+        this.sourceGain = sg;
+      } else {
+        try { src.disconnect(); sg.disconnect(); } catch (_) {}
+        this.source = null;
+        this.sourceGain = null;
+      }
 
       // 播放后 260ms 时钟看门狗：若系统仍冻结音频硬件，标记重建并提示用户轻点恢复
       const startCtx = this.ctx, t0 = startCtx.currentTime;
@@ -17043,10 +17132,15 @@
     return { bpm, firstBeatOffset, notes: cleanNotes, level, structure };
   }
 
-  function generateAllChartsForAudio(audioBuffer) {
-    const F = extractAudioFeatures(audioBuffer);
-    const timing = detectTempoAndPhase(audioBuffer, F);
+  function generateAllChartsForAudio(audioBuffer, opts = {}) {
+    const F = opts.features || extractAudioFeatures(audioBuffer);
+    const timing = (Number.isFinite(opts.bpm) && Number.isFinite(opts.firstBeatOffset))
+      ? { bpm: clamp(Math.round(opts.bpm * 2) / 2, 40, 300), firstBeatOffset: Math.round(opts.firstBeatOffset) }
+      : detectTempoAndPhase(audioBuffer, F);
     const structure = analyzeSongStructure(audioBuffer, timing.bpm, timing.firstBeatOffset, F);
+    const chartStyle = (opts.chartStyle === 'key' || opts.chartStyle === 'slide')
+      ? opts.chartStyle
+      : (settings.autoChartStyle || 'slide');
     const charts = { '1k': {}, '2k': {}, '4k': {}, '5k': {}, '6k': {} };
     const levels = { '1k': {}, '2k': {}, '4k': {}, '5k': {}, '6k': {} };
     for (const m of MODES) {
@@ -17060,7 +17154,7 @@
         } else {
           const res = generateChartForModeDiff(audioBuffer, m, d, {
             features: F, structure, bpm: timing.bpm, firstBeatOffset: timing.firstBeatOffset,
-            chartStyle: settings.autoChartStyle || 'slide'
+            chartStyle
           });
           charts[m][d] = res.notes;
           levels[m][d] = res.level;
@@ -17201,7 +17295,7 @@
     laneHitFlash: Array.from({ length: 6 }, () => ({ t: 0, isGreen: false, big: false })),
     singleHitFlash: { t: 0, isGreen: false, big: false },
     lastJudge: null, particles: [], ripples: [],
-    testFromStudio: false, testReturnTime: 0, leadInDur: 0
+    testFromStudio: false, testReturnTime: 0, leadInDur: 0, outroStartSec: 0, finishTargetSec: 0, allJudgedAt: null
   };
 
   function triggerLaneHitFlashFromPos(x, isGreen = false, big = false) {
@@ -18819,7 +18913,8 @@
     document.getElementById('studioView').classList.remove('active');
     studio.active = false;
     hideToast();
-    document.getElementById('hud').classList.add('visible');
+    const hudBootEl = document.getElementById('hud');
+    if (hudBootEl) { hudBootEl.style.opacity = ''; hudBootEl.classList.add('visible'); }
     game.phase = 'PLAYING';
     syncPlayfieldOrientation();
 
@@ -18847,6 +18942,25 @@
       playStartSec = -clamp(neededLead, 1.15 * playRate, maxLead);
     }
     game.leadInDur = playStartSec < 0 ? -playStartSec : 0;
+
+    // 智能结尾缓冲 (v0.9.68)：等音频完整播完 + 最后音符判定结束，并预留舒缓收尾余韵时间，杜绝曲终瞬间闪切结算
+    const syncTailPad = Math.max(0, chartSyncSec);
+    const posOffsetPad = Math.max(0, (settings.offset || 0) / 1000) * playRate;
+    const judgeGoodTail = (getJudgeWindows().good || 0.165) * playRate;
+    let lastNoteEnd = 0;
+    for (const n of game.notes) {
+      const nEnd = n.time + (n.dur || 0);
+      if (nEnd > lastNoteEnd) lastNoteEnd = nEnd;
+    }
+    const audioEndT = Math.max(song.duration || 0, buf.duration || 0);
+    const lastJudgeDoneT = game.notes.length ? (lastNoteEnd + chartSyncSec + posOffsetPad + judgeGoodTail) : audioEndT;
+    const minAudioOutro = (fromStudio ? 1.0 : 2.15) * playRate;
+    const minNoteOutro = (fromStudio ? 1.35 : 2.85) * playRate;
+    const baseEndT = Math.max(audioEndT + syncTailPad, lastJudgeDoneT);
+    game.outroStartSec = Math.max(audioEndT, lastJudgeDoneT);
+    game.finishTargetSec = Math.max(baseEndT + minAudioOutro, lastJudgeDoneT + minNoteOutro);
+    game.allJudgedAt = null;
+
     audio.playBuffer(buf, playStartSec, playRate);
   }
 
@@ -18920,6 +19034,8 @@
     }
     if (game.phase !== 'PLAYING') return;
     audio.pause(); game.phase = 'PAUSED';
+    const hudPauseEl = document.getElementById('hud');
+    if (hudPauseEl) hudPauseEl.style.opacity = '';
     resetPauseQuitArm();
     syncPauseConsoleUI();
     document.getElementById('pauseOverlay').classList.add('active');
@@ -19198,7 +19314,11 @@
   function finishGame() {
     audio.stop();
     stopResultRevealAnim(false);
-    document.getElementById('hud').classList.remove('visible');
+    game.outroStartSec = 0;
+    game.finishTargetSec = 0;
+    game.allJudgedAt = null;
+    const hudFinEl = document.getElementById('hud');
+    if (hudFinEl) { hudFinEl.classList.remove('visible'); hudFinEl.style.opacity = ''; }
     if (game.testFromStudio) { game.phase = 'MENU'; syncPlayfieldOrientation(); openStudio(game.song, game.mode, game.testReturnTime, game.diff); return; }
     game.phase = 'RESULTS';
     syncPlayfieldOrientation();
@@ -23175,6 +23295,50 @@
       }
     }
 
+    // 结尾缓冲期极简收尾柔光提示 (v0.9.68)：与开场 READY 呼应，不遮挡最终连击数
+    if (game.phase === 'PLAYING' && !game.testFromStudio && game.finishTargetSec > 0 && game.allJudgedAt !== null) {
+      const playRateOut = game.activeRate || 1.0;
+      const curSongTOut = audio.getCurrentTime();
+      const remReal = Math.max(0, (game.finishTargetSec - curSongTOut) / playRateOut);
+      const sinceAllJudgedReal = (curSongTOut - game.allJudgedAt) / playRateOut;
+      const audioDurOut = game.song ? (game.song.duration || 0) : 0;
+      const outroSpanReal = Math.max(1.2, Math.min(2.55, (game.finishTargetSec - Math.max(game.allJudgedAt, audioDurOut - 0.35 * playRateOut)) / playRateOut));
+      if (sinceAllJudgedReal >= 0.38 && remReal <= outroSpanReal + 0.05) {
+        const progOut = clamp(1 - remReal / outroSpanReal, 0, 1);
+        const fadeInOut = clamp(progOut / 0.22, 0, 1);
+        const fadeOutOut = clamp(remReal / 0.42, 0, 1);
+        const alphaOut = fadeInOut * fadeOutOut * 0.90;
+        if (alphaOut > 0.02) {
+          const isAllP = game.judgedUnits > 0 && game.counts.miss === 0 && game.counts.great === 0 && game.counts.good === 0;
+          const isFC = game.judgedUnits > 0 && game.counts.miss === 0 && !isAllP;
+          const labelTxt = game.judgedUnits === 0 ? 'COMPLETE' : (isAllP ? 'ALL PERFECT' : (isFC ? 'FULL COMBO' : 'STAGE CLEAR'));
+          const bannerCol = isAllP ? '#fde047' : (isFC ? '#38bdf8' : (activeSk.tapHex || activeSk.outer || (isLightSkin ? '#0f172a' : '#f8fafc')));
+          const hasComboVisible = game.combo >= ((isRmark || activeSk.isO2JamU || activeSk.isRmV4 || activeSk.isTaiko) ? 1 : 2);
+          const oy = hasComboVisible
+            ? Math.min(ph * 0.56, comboY + comboSize * 0.86 + 16)
+            : (is1k ? ph * 0.33 : (isLandscape4k ? ph * 0.38 : ph * 0.36));
+          ctx.save();
+          ctx.globalAlpha = alphaOut;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = '900 17px ui-monospace, monospace';
+          if (!isLightSkin) {
+            ctx.lineWidth = 3.2;
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.72)';
+            ctx.strokeText(labelTxt, fxX, oy);
+          }
+          ctx.fillStyle = bannerCol;
+          ctx.fillText(labelTxt, fxX, oy);
+          const barW = 84;
+          ctx.fillStyle = isLightSkin ? 'rgba(15, 23, 42, 0.16)' : 'rgba(255, 255, 255, 0.18)';
+          ctx.beginPath(); ctx.roundRect(fxX - barW / 2, oy + 15, barW, 3, 2); ctx.fill();
+          ctx.fillStyle = bannerCol;
+          ctx.beginPath(); ctx.roundRect(fxX - barW / 2, oy + 15, Math.max(4, barW * (1 - progOut)), 3, 2); ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+
     const botFpsEl = document.getElementById('hudBotFps');
     if (botFpsEl) {
       botFpsEl.textContent = `${fpsSmooth} FPS`;
@@ -25795,7 +25959,7 @@
         document.getElementById('progressFill').style.width = pctStr;
         const o2Pf = document.getElementById('o2ProgFill'); if (o2Pf) o2Pf.style.width = pctStr;
         const botTm = document.getElementById('hudBotTime');
-        if (botTm) botTm.textContent = `${fmtTime(songT)} / ${fmtTime(game.song.duration)}`;
+        if (botTm) botTm.textContent = `${fmtTime(clamp(songT, 0, game.song.duration))} / ${fmtTime(game.song.duration)}`;
         const isRmMode = isRmarkSkin(getActiveSkinId(game.mode));
         if (settings.auto) {
           if (game.mode !== '1k') game.lanePressed = new Array(getLaneCount(game.mode)).fill(false);
@@ -25908,8 +26072,22 @@
             }
           }
         }
+        if (game.allJudgedAt === null) {
+          let allDone = true;
+          for (let ni = 0; ni < game.notes.length; ni++) {
+            if (!game.notes[ni].judged) { allDone = false; break; }
+          }
+          if (allDone) game.allJudgedAt = songT;
+        }
         const syncTailPad = Math.max(0, (game.song ? getChartSyncOffset(game.song, game.mode, game.diff) : 0) / 1000);
-        if (songT >= game.song.duration + syncTailPad) finishGame();
+        const targetEndSec = game.finishTargetSec > 0 ? game.finishTargetSec : (game.song.duration + syncTailPad);
+        const remRealEnd = (targetEndSec - songT) / playRate;
+        const hudFadeEl = document.getElementById('hud');
+        if (hudFadeEl && !game.testFromStudio && remRealEnd < 0.55) {
+          const hp = clamp(remRealEnd / 0.55, 0, 1);
+          hudFadeEl.style.opacity = (hp * hp).toFixed(3);
+        }
+        if (songT >= targetEndSec) finishGame();
       }
       if (game.displayScore < game.score) {
         game.displayScore = Math.min(game.score, game.displayScore + Math.max(1200, (game.score - game.displayScore) * 14 * dt));
@@ -26285,6 +26463,16 @@
         }
         ctx.restore();
       }
+      if (game.phase === 'PLAYING' && !game.testFromStudio && game.finishTargetSec > 0) {
+        const remFadeReal = (game.finishTargetSec - audio.getCurrentTime()) / (game.activeRate || 1.0);
+        if (remFadeReal < 0.55) {
+          const fp = clamp(1 - remFadeReal / 0.55, 0, 1);
+          ctx.save();
+          ctx.fillStyle = `rgba(5, 7, 14, ${(fp * fp * 0.92).toFixed(3)})`;
+          ctx.fillRect(0, 0, pw, ph);
+          ctx.restore();
+        }
+      }
       ctx.restore();
     }
     } catch (err) {
@@ -26295,11 +26483,199 @@
     }
   }
 
-  /* ==================== 11. 本地音频导入与持久化存档 ==================== */
+  /* ==================== 11. 本地音频导入与持久化存档 (v0.9.69 可选自动生成谱面) ==================== */
+  const audioImportState = {
+    pending: null, // { file, abCopy, buf, features, detectedBpm, detectedOffset, extLabel }
+    autoGen: true,
+    chartStyle: 'slide',
+    busy: false
+  };
+
+  function closeAudioImportModal() {
+    const ov = document.getElementById('audioImportOverlay');
+    if (ov) ov.classList.remove('active');
+    audioImportState.pending = null;
+    audioImportState.busy = false;
+    const okBtn = document.getElementById('btnConfirmAudioImport');
+    if (okBtn) { okBtn.disabled = false; okBtn.textContent = '确认导入'; }
+  }
+
+  function syncAudioImportModalUI() {
+    const autoOn = !!audioImportState.autoGen;
+    const tabAuto = document.getElementById('audImpTabAuto');
+    const tabEmpty = document.getElementById('audImpTabEmpty');
+    const styleBox = document.getElementById('audImpAutoStyleBox');
+    const emptyBox = document.getElementById('audImpEmptyOptBox');
+    const studioRow = document.getElementById('audImpOpenStudioRow');
+    const okBtn = document.getElementById('btnConfirmAudioImport');
+    if (tabAuto) tabAuto.classList.toggle('active', autoOn);
+    if (tabEmpty) tabEmpty.classList.toggle('active', !autoOn);
+    if (styleBox) styleBox.style.display = autoOn ? 'flex' : 'none';
+    if (emptyBox) emptyBox.style.display = autoOn ? 'none' : 'flex';
+    if (studioRow) studioRow.style.display = studio.active ? 'none' : 'flex';
+    document.querySelectorAll('#audImpStyleGrid [data-audstyle]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.audstyle === audioImportState.chartStyle);
+    });
+    if (okBtn && !audioImportState.busy) {
+      okBtn.textContent = autoOn ? '生成谱面并导入' : '仅导入歌曲';
+    }
+  }
+
+  function openAudioImportModal(pending) {
+    audioImportState.pending = pending;
+    audioImportState.autoGen = settings.importAutoChart !== false;
+    audioImportState.chartStyle = (settings.autoChartStyle === 'key') ? 'key' : 'slide';
+    audioImportState.busy = false;
+
+    const badgeEl = document.getElementById('audImpFormatBadge');
+    const sumEl = document.getElementById('audImpSummary');
+    const titleEl = document.getElementById('audImpTitle');
+    const artistEl = document.getElementById('audImpArtist');
+    const bpmEl = document.getElementById('audImpBpm');
+    const offEl = document.getElementById('audImpOffset');
+    const openStudioChk = document.getElementById('audImpOpenStudioChk');
+
+    const baseTitle = (pending.file.name || 'AUDIO').replace(/\.[^/.]+$/, '').trim().slice(0, 40) || 'LOCAL AUDIO';
+    const durStr = fmtTime(pending.buf.duration || 0);
+    const mbStr = (pending.abCopy.byteLength / (1024 * 1024)).toFixed(2);
+    if (badgeEl) badgeEl.textContent = pending.extLabel || 'AUDIO';
+    if (sumEl) {
+      sumEl.textContent = `${pending.file.name} · 时长 ${durStr} · ${mbStr} MB · 自动测速 ${pending.detectedBpm} BPM · 首拍 ${pending.detectedOffset} ms`;
+    }
+    if (titleEl) titleEl.value = baseTitle;
+    if (artistEl) artistEl.value = 'Local Import';
+    if (bpmEl) bpmEl.value = String(pending.detectedBpm);
+    if (offEl) offEl.value = String(pending.detectedOffset);
+    if (openStudioChk) openStudioChk.checked = false;
+
+    syncAudioImportModalUI();
+    const ov = document.getElementById('audioImportOverlay');
+    if (ov) {
+      ov.classList.add('active');
+      if (typeof syncPlayfieldOrientation === 'function') syncPlayfieldOrientation();
+    }
+  }
+
+  async function finalizeLocalAudioImport() {
+    const p = audioImportState.pending;
+    if (!p || audioImportState.busy) return;
+    audioImportState.busy = true;
+    const okBtn = document.getElementById('btnConfirmAudioImport');
+    if (okBtn) {
+      okBtn.disabled = true;
+      okBtn.textContent = audioImportState.autoGen ? '正在生成谱面...' : '正在存档...';
+    }
+    try {
+      const titleRaw = (document.getElementById('audImpTitle') && document.getElementById('audImpTitle').value || '').trim();
+      const artistRaw = (document.getElementById('audImpArtist') && document.getElementById('audImpArtist').value || '').trim();
+      const bpmRaw = parseFloat(document.getElementById('audImpBpm') && document.getElementById('audImpBpm').value);
+      const offRaw = parseFloat(document.getElementById('audImpOffset') && document.getElementById('audImpOffset').value);
+      const openStudioAfter = studio.active || !!(document.getElementById('audImpOpenStudioChk') && document.getElementById('audImpOpenStudioChk').checked);
+
+      const title = (titleRaw || p.file.name.replace(/\.[^/.]+$/, '').trim() || 'LOCAL AUDIO').slice(0, 40);
+      const artist = (artistRaw || 'Local Import').slice(0, 40);
+      const bpm = Number.isFinite(bpmRaw) ? clamp(Math.round(bpmRaw * 2) / 2, 40, 300) : p.detectedBpm;
+      const firstBeatOffset = Number.isFinite(offRaw) ? Math.round(offRaw) : p.detectedOffset;
+      const autoGen = !!audioImportState.autoGen;
+      const chosenStyle = audioImportState.chartStyle === 'key' ? 'key' : 'slide';
+
+      settings.importAutoChart = autoGen;
+      if (autoGen) settings.autoChartStyle = chosenStyle;
+      saveSettings();
+
+      let charts, levels, lv4k, lv1k;
+      if (autoGen) {
+        await new Promise((r) => setTimeout(r, 16));
+        const gen = generateAllChartsForAudio(p.buf, {
+          features: p.features,
+          bpm,
+          firstBeatOffset,
+          chartStyle: chosenStyle
+        });
+        charts = gen.charts;
+        levels = gen.levels;
+        lv4k = gen.levels['4k'].hd;
+        lv1k = gen.levels['1k'].hd;
+      } else {
+        charts = {
+          '1k': { nm: [], hd: [], mx: [] },
+          '2k': { nm: [], hd: [], mx: [] },
+          '4k': { nm: [], hd: [], mx: [] },
+          '5k': { nm: [], hd: [], mx: [] },
+          '6k': { nm: [], hd: [], mx: [] }
+        };
+        levels = {
+          '1k': { nm: 1, hd: 1, mx: 1 },
+          '2k': { nm: 1, hd: 1, mx: 1 },
+          '4k': { nm: 1, hd: 1, mx: 1 },
+          '5k': { nm: 1, hd: 1, mx: 1 },
+          '6k': { nm: 1, hd: 1, mx: 1 }
+        };
+        lv4k = 1;
+        lv1k = 1;
+      }
+
+      const id = 'local_' + Date.now();
+      const audioId = 'aud_' + Date.now();
+      await PulseStorage.saveAudioBlob(audioId, p.file.name, p.file.type || guessAudioMime(p.file.name), p.abCopy, p.buf.duration);
+      const newSong = ensureSongStructure({
+        id, title, artist, bpm, firstBeatOffset, leadIn: 0,
+        duration: p.buf.duration,
+        lv4k, lv1k,
+        levels, charts,
+        chart4k: charts['4k'].hd, chart1k: charts['1k'].hd,
+        isCustom: true, audioId, packId: getActiveCustomPackId(),
+        palette: ['#0f766e', '#0f172a', '#34d399'], seed: Math.floor(Math.random() * 90),
+        audioBuffer: p.buf
+      });
+      await PulseStorage.saveSongRecord(newSong);
+      songLibrary.push(newSong);
+      touchSongAudioLRU(newSong);
+      selectedSongId = newSong.id;
+
+      closeAudioImportModal();
+      renderSongList(true);
+      updateInspector();
+      if (typeof renderSongManagerList === 'function') renderSongManagerList();
+
+      if (autoGen) {
+        const styleTxt = chosenStyle === 'key' ? '纯键流' : '滑键流';
+        showToast(`✓ 已导入并自动生成全分区谱面（${styleTxt} · ${bpm} BPM · 首拍 ${firstBeatOffset} ms）`, true);
+      } else {
+        showToast(`✓ 已仅导入歌曲「${title}」（空谱 · ${bpm} BPM · 首拍 ${firstBeatOffset} ms）`, true);
+      }
+
+      if (openStudioAfter) {
+        const smOv = document.getElementById('songManagerOverlay');
+        if (smOv) smOv.classList.remove('active');
+        const setOv = document.getElementById('settingsOverlay');
+        if (setOv) setOv.classList.remove('active');
+        openStudio(newSong, studio.active ? studio.mode : settings.mode, 0, studio.active ? studio.diff : settings.diff);
+      }
+    } catch (err) {
+      console.error('finalizeLocalAudioImport err:', err);
+      audioImportState.busy = false;
+      if (okBtn) { okBtn.disabled = false; syncAudioImportModalUI(); }
+      showToast('导入存档失败：' + (err && err.message ? err.message : '存储空间不足或音频异常'), true);
+    }
+  }
+
+  onEl('btnCloseAudioImport', 'click', closeAudioImportModal);
+  onEl('btnCancelAudioImport', 'click', closeAudioImportModal);
+  onEl('audImpTabAuto', 'click', () => { audioImportState.autoGen = true; syncAudioImportModalUI(); });
+  onEl('audImpTabEmpty', 'click', () => { audioImportState.autoGen = false; syncAudioImportModalUI(); });
+  document.querySelectorAll('#audImpStyleGrid [data-audstyle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      audioImportState.chartStyle = btn.dataset.audstyle === 'key' ? 'key' : 'slide';
+      syncAudioImportModalUI();
+    });
+  });
+  onEl('btnConfirmAudioImport', 'click', finalizeLocalAudioImport);
+
   async function importLocalAudioFile(file) {
     if (!file) return;
     audio.ensure();
-    showToast(`正在解码并存档：${file.name}...`);
+    showToast(`正在解码并测速：${file.name}...`, true);
     try {
       const ab = typeof file.arrayBuffer === 'function' ? await file.arrayBuffer() : await new Promise((res, rej) => {
         const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsArrayBuffer(file);
@@ -26307,30 +26683,21 @@
       // 复制一份用于持久化存储，避免 decodeAudioData 转移所有权
       const abCopy = ab.slice(0);
       const buf = await audio.decodeAudioDataSafe(ab);
-      const gen = generateAllChartsForAudio(buf);
-      const title = file.name.replace(/\.[^/.]+$/, '').slice(0, 28).toUpperCase();
-      const id = 'local_' + Date.now();
-      const audioId = 'aud_' + Date.now();
-
-      await PulseStorage.saveAudioBlob(audioId, file.name, file.type || 'audio/mpeg', abCopy, buf.duration);
-      const newSong = ensureSongStructure({
-        id, title, artist: 'Local Import', bpm: gen.bpm, firstBeatOffset: gen.firstBeatOffset, leadIn: 0,
-        duration: buf.duration,
-        lv4k: gen.levels['4k'].hd, lv1k: gen.levels['1k'].hd,
-        levels: gen.levels, charts: gen.charts,
-        chart4k: gen.charts['4k'].hd, chart1k: gen.charts['1k'].hd,
-        isCustom: true, audioId, packId: getActiveCustomPackId(),
-        palette: ['#0f766e', '#0f172a', '#34d399'], seed: Math.floor(Math.random() * 90),
-        audioBuffer: buf
+      const features = extractAudioFeatures(buf);
+      const timing = detectTempoAndPhase(buf, features);
+      const extLabel = ((file.name || '').split('.').pop() || 'AUDIO').toUpperCase().slice(0, 6);
+      hideToast();
+      openAudioImportModal({
+        file,
+        abCopy,
+        buf,
+        features,
+        detectedBpm: timing.bpm,
+        detectedOffset: timing.firstBeatOffset,
+        extLabel
       });
-      await PulseStorage.saveSongRecord(newSong);
-      songLibrary.push(newSong); touchSongAudioLRU(newSong);
-      selectedSongId = newSong.id;
-      renderSongList(); updateInspector();
-      showToast(`✓ 已对拍并生成全9槽谱面 (${gen.bpm} BPM · 首拍 ${gen.firstBeatOffset} ms)`);
-      if (studio.active) openStudio(newSong, studio.mode, 0, studio.diff);
     } catch (_) {
-      showToast('音频解码失败，请使用标准 MP3 / WAV / OGG / M4A');
+      showToast('音频解码失败，请使用标准 MP3 / WAV / OGG / M4A', true);
     }
   }
 
@@ -33975,7 +34342,7 @@
 
       const manifest = {
         format: 'pulse_song_pack_v1',
-        version: '0.9.67',
+        version: '0.9.69',
         exportedAt: Date.now(),
         pack: pk,
         songs: packSongs,
@@ -35642,7 +36009,7 @@
 
     const manifest = {
       format: 'pulse_full_backup_v1',
-      version: '0.9.67',
+      version: '0.9.69',
       exportedAt: Date.now(),
       volumeInfo: volumeInfo || null,
       settings: includeCoreArchive ? settings : null,
@@ -38747,6 +39114,7 @@
       if (!JUDGE_PRESETS[settings.judgePreset]) settings.judgePreset = 'standard';
       if (!FALL_CURVES[settings.fallCurve]) settings.fallCurve = 'soft';
       if (settings.autoChartStyle !== 'slide' && settings.autoChartStyle !== 'key') settings.autoChartStyle = 'slide';
+      if (typeof settings.importAutoChart !== 'boolean') settings.importAutoChart = true;
       if (!EDITORIAL_PALETTES[settings.editorialPalette]) settings.editorialPalette = 'paper';
       if (!INK_PALETTES[settings.inkPalette]) settings.inkPalette = 'xuan';
       sanitizeSkinsAndStyle(settings);
