@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='55%25' stop-color='%23e0f2fe'/%3E%3Cstop offset='100%25' stop-color='%23fde047'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='%23060a14'/%3E%3Cpath d='M32 6L54 24L45.5 27.2L32 15.6L15.2 29.8L9 32.2Z' fill='url(%23g)'/%3E%3Cpath d='M32 58L10 40L18.5 36.8L32 48.4L48.8 34.2L55 31.8Z' fill='url(%23g)' opacity='0.88'/%3E%3Cpath d='M6 40.5L58 21.5L54.8 25.4L9.2 42.4Z' fill='url(%23b)'/%3E%3Cpolygon points='32,24 40,32 32,40 24,32' fill='url(%23b)'/%3E%3C/svg%3E">
-<title>PULSE 律动终端 v0.9.70 — 五模式音游与写谱工坊</title>
+<title>PULSE 律动终端 v0.9.72 — 五模式音游与写谱工坊</title>
 <style>
   /* ==================== 1. 主题变量与基础重置 ==================== */
   :root {
@@ -10163,6 +10163,193 @@
   html[data-menuland="1"][data-landsize="lg"] .title-wordmark { width: min(56vw, 540px); }
   html[data-menuland="1"][data-landsize="lg"] .title-enter-text { font-size: 13px; letter-spacing: 0.42em; text-indent: 0.42em; }
 
+  /* ==================== 32. v0.9.72 iPad 四主题精修 + 水墨左宽右窄 + 防裁切列表 + 打歌安全区避让 ==================== */
+  :root {
+    --pulse-sat: env(safe-area-inset-top, 0px);
+    --pulse-sab: env(safe-area-inset-bottom, 0px);
+    --pulse-sal: env(safe-area-inset-left, 0px);
+    --pulse-sar: env(safe-area-inset-right, 0px);
+  }
+
+  /* 1. iPad / 大屏横版全局安全区：彻底避开状态栏、顶中「...」多任务胶囊与底边白色 Home 横条 */
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay {
+    padding: max(28px, calc(env(safe-area-inset-top) + 14px)) max(20px, env(safe-area-inset-right)) max(24px, calc(env(safe-area-inset-bottom) + 10px)) max(20px, env(safe-area-inset-left)) !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="arcade"] #menuOverlay {
+    padding-top: max(28px, calc(env(safe-area-inset-top) + 14px)) !important;
+    padding-bottom: max(24px, calc(env(safe-area-inset-bottom) + 10px)) !important;
+  }
+
+  /* 2. 水墨江湖保持「左宽舞台 (65%) + 右窄列表 (35%)」，根治 v0.9.70 反向列宽导致的挤压叠字 */
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .hub-grid {
+    grid-template-columns: minmax(0, 0.65fr) minmax(290px, 0.35fr) !important;
+    gap: 16px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .inspector-panel {
+    order: 1 !important;
+    padding: 16px 20px 16px !important;
+    gap: 10px 14px !important;
+    border-radius: 4px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .track-column {
+    order: 2 !important;
+    padding: 12px 12px 10px !important;
+    border-radius: 4px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .ink-stage-wrap {
+    grid-template-columns: minmax(230px, 0.92fr) minmax(0, 1.08fr) !important;
+    gap: 12px 20px !important;
+    align-items: center !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .ink-top-bar {
+    gap: 10px !important;
+    padding-bottom: 8px !important;
+    flex-wrap: nowrap !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .ink-track-idx {
+    white-space: nowrap !important;
+    flex-shrink: 0;
+    font-size: 13px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .ink-visual-deck {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .ink-brush-hero {
+    width: clamp(230px, 38vh, 320px) !important;
+    max-width: 100% !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .ink-title-block {
+    padding: 4px 0 !important;
+    gap: 10px !important;
+    justify-content: center !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .ink-title-main {
+    font-size: clamp(22px, 2.5vw, 32px) !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .ink-stats-grid {
+    flex: 0 0 auto !important;
+    margin-top: 8px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .ink-stat-cell {
+    padding: 10px 8px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .start-btn {
+    padding: 11px 18px !important;
+    font-size: 15.5px !important;
+    letter-spacing: 0.28em !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay #btnToggleQuickParams {
+    padding: 10px 14px !important;
+  }
+
+  /* 3. iPad 曲目列表：防选中放大右缘裁切、温和自然聚焦、取消过密遮罩 */
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .song-list {
+    gap: 10px !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="editorial"] #menuOverlay .song-list,
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .song-list {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .song-list.flat-list {
+    padding-top: 8px !important;
+    padding-bottom: 10px !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .song-card {
+    padding: 11px 13px !important;
+    min-height: 64px !important;
+  }
+
+  /* 4. 撞色扁平 & 重装机甲 iPad 右栏去空旷、放大封面比例 */
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="editorial"] #menuOverlay .editorial-stage-wrap {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    gap: 12px 18px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="editorial"] #menuOverlay .ed-art-frame {
+    width: clamp(260px, 43vh, 360px) !important;
+    max-width: 100% !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="editorial"] #menuOverlay .ed-info-grid {
+    height: auto !important;
+    min-height: clamp(240px, 39vh, 330px) !important;
+    align-self: center !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="editorial"] #menuOverlay .ed-title-cell {
+    flex: 0.9 1 auto !important;
+    padding: 18px 18px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="editorial"] #menuOverlay .ed-metrics-4 {
+    flex: 1 1 auto !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="editorial"] #menuOverlay .ed-m-cell {
+    padding: 12px 8px !important;
+  }
+
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="arcade"] #menuOverlay .mecha-stage-wrap {
+    align-items: center !important;
+    gap: 12px 18px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="arcade"] #menuOverlay .mecha-main-bezel {
+    width: clamp(265px, 44vh, 368px) !important;
+    max-width: clamp(265px, 44vh, 368px) !important;
+    padding: 13px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="arcade"] #menuOverlay .mecha-lcd-console {
+    align-self: center !important;
+    min-height: clamp(240px, 40vh, 330px) !important;
+    padding: 18px 20px !important;
+    gap: 16px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="arcade"] #menuOverlay .mecha-lcd-grid {
+    gap: 14px 8px !important;
+    padding-top: 14px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="arcade"] #menuOverlay .mecha-lcd-v {
+    font-size: 17px !important;
+  }
+
+  /* 5. 打歌面板 HUD 上下安全区避让（iPad 顶栏避开状态栏与「...」胶囊，底栏避开白色 Home 横条） */
+  #hud.hud-ipad-lg[data-playrot="0"] .hud-top-wrap {
+    padding-top: max(28px, calc(env(safe-area-inset-top) + 6px)) !important;
+  }
+  #hud.hud-ipad-lg.hud-connected[data-playrot="0"] .hud-top-wrap::before {
+    height: max(28px, calc(env(safe-area-inset-top) + 6px));
+  }
+  #hud[data-playrot="0"] .hud-bottom-bar {
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+  }
+  #hud.hud-ipad-lg[data-playrot="0"] .hud-bottom-bar {
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* 6. 快捷参数抽屉内判定大小步进条紧凑样式 */
+  .qc-jscale-bar {
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .qc-jscale-btn {
+    width: 26px; height: 24px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--bg-1);
+    color: var(--text-main); font-family: var(--mono); font-size: 14px; font-weight: 900;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .qc-jscale-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+  .qc-jscale-val {
+    min-width: 44px; text-align: center;
+    font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
+  }
+
 </style>
 </head>
 <body>
@@ -10680,6 +10867,15 @@
                   <button class="chip-btn active" data-curve="soft" data-ui="true">柔和</button>
                   <button class="chip-btn" data-curve="linear" data-ui="true">匀速</button>
                   <button class="chip-btn" data-curve="strong" data-ui="true">纵深</button>
+                </div>
+              </div>
+
+              <div class="qc-inline-row">
+                <span class="qc-row-lbl">判定字号 <em class="mono" id="quickJudgeScaleHint">统一基准</em></span>
+                <div class="qc-jscale-bar" data-ui="true">
+                  <button class="qc-jscale-btn" id="btnQuickJScaleDec" data-ui="true" aria-label="缩小判定字">−</button>
+                  <span class="qc-jscale-val" id="quickJudgeScaleVal">100%</span>
+                  <button class="qc-jscale-btn" id="btnQuickJScaleInc" data-ui="true" aria-label="放大判定字">+</button>
                 </div>
               </div>
 
@@ -11654,6 +11850,14 @@
         </div>
 
         <div class="ctrl-row">
+          <div class="ctrl-label"><span>判定显示大小 Judge Size（全皮肤统一基准）</span><span class="ctrl-val mono" id="setJudgeScaleVal">100%</span></div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <input type="range" id="setJudgeScale" min="60" max="160" step="5" value="100" style="flex:1;">
+            <button class="btn btn-sm" id="btnResetJudgeScale" data-ui="true">默认 100%</button>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
           <div class="ctrl-label"><span>实时 FAST / SLOW 微标</span><span class="ctrl-val mono" id="setFastSlowVal">仅非 P</span></div>
           <div class="grid-3 seg-row-compact" id="setFastSlowGrid">
             <button class="chip-btn" data-fastslow="off">关闭</button>
@@ -11710,7 +11914,7 @@
         </div>
       </div>
 
-      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.70 · GitHub Pages 瘦身部署版（iPad 全屏画报重制 + 原生多点触控防漏键 + 独立媒体按需加载）</div>
+      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.72 · GitHub Pages 瘦身部署版（iPad 实时差分防漏键 + 四主题大屏/水墨修正 + O2皮肤防过曝 + 全皮肤判定字统一与大小可调）</div>
     </div>
   </div>
 
@@ -12728,6 +12932,14 @@
     init() {
       return new Promise((resolve) => {
         if (!window.indexedDB) { resolve(false); return; }
+        let settled = false;
+        const finish = (ok) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(ok);
+        };
+        const timer = setTimeout(() => finish(false), 2500);
         try {
           const req = indexedDB.open('PULSE_DB_V1', 1);
           req.onupgradeneeded = (e) => {
@@ -12736,9 +12948,10 @@
             if (!db.objectStoreNames.contains('songs')) db.createObjectStore('songs', { keyPath: 'id' });
             if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv', { keyPath: 'key' });
           };
-          req.onsuccess = (e) => { this.db = e.target.result; resolve(true); };
-          req.onerror = () => resolve(false);
-        } catch (_) { resolve(false); }
+          req.onsuccess = (e) => { this.db = e.target.result; finish(true); };
+          req.onerror = () => finish(false);
+          req.onblocked = () => finish(false);
+        } catch (_) { finish(false); }
       });
     },
 
@@ -13011,7 +13224,7 @@
     activeStyleId: 'builtin_balanced', blendStyleId: '', blendWeight: 0,
     skin4k: 'ui_poster', skin2k: 'ui_poster', skin1k: 'ui_poster', v095DefaultRefreshApplied: true,
     modMirror: false, modRate: 1.0, modSudden: 0, modHidden: 0, modAutoRetry: 'off',
-    uiSfx: true, hitsoundPack: 'auto', fastSlowMode: 'nonperf', showErrorBar: true,
+    uiSfx: true, hitsoundPack: 'auto', fastSlowMode: 'nonperf', showErrorBar: true, judgeScale: 100,
     favorites: [], bgBreath: true, ambientTint: true, listenVisMode: 'bars', listenLoopMode: 'list',
     keys: ['KeyD', 'KeyF', 'KeyJ', 'KeyK'],
     keys2k: ['KeyF', 'KeyJ'],
@@ -13086,6 +13299,7 @@
   if (typeof settings.uiSfx !== 'boolean') settings.uiSfx = true;
   if (!['off', 'nonperf', 'all'].includes(settings.fastSlowMode)) settings.fastSlowMode = 'nonperf';
   if (typeof settings.showErrorBar !== 'boolean') settings.showErrorBar = true;
+  settings.judgeScale = clamp(Math.round((Number(settings.judgeScale) || 100) / 5) * 5, 60, 160);
   if (!Array.isArray(settings.favorites)) settings.favorites = [];
   if (typeof settings.bgBreath !== 'boolean') settings.bgBreath = true;
   if (typeof settings.ambientTint !== 'boolean') settings.ambientTint = true;
@@ -13526,11 +13740,9 @@
   function preloadPulseSfxRawInt16() {
     if (_pulseSfxRawInt16 && _pulseSfxRawInt16.length) return Promise.resolve(_pulseSfxRawInt16);
     if (_pulseSfxLoadPromise) return _pulseSfxLoadPromise;
-    _pulseSfxLoadPromise = fetch(PULSE_SFX_PCM_URL)
-      .then((res) => {
-        if (!res.ok) throw new Error('sfx fetch failed');
-        return res.arrayBuffer();
-      })
+    _pulseSfxLoadPromise = fetchWithTimeoutRetry(PULSE_SFX_PCM_URL, {
+      timeoutMs: 8000, retries: 1, responseType: 'arrayBuffer', minBytes: 1024, expectBinary: true
+    })
       .then((ab) => {
         _pulseSfxRawInt16 = new Int16Array(ab);
         return _pulseSfxRawInt16;
@@ -13742,13 +13954,51 @@
       return !!(this.ctx && this.ctx.state === 'running');
     }
 
+    _decodeOneCtx(targetCtx, arrayBuffer, timeoutMs = 10000) {
+      return new Promise((resolve, reject) => {
+        let done = false;
+        const finish = (ok, val) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          if (ok) resolve(val); else reject(val);
+        };
+        const timer = setTimeout(() => finish(false, new Error('音频解码超时')), timeoutMs);
+        try {
+          const copy = arrayBuffer.slice(0);
+          const ret = targetCtx.decodeAudioData(
+            copy,
+            (decoded) => finish(true, decoded),
+            (err) => finish(false, err || new Error('音频解码失败'))
+          );
+          if (ret && typeof ret.then === 'function') {
+            ret.then(
+              (decoded) => finish(true, decoded),
+              (err) => finish(false, err || new Error('音频解码失败'))
+            );
+          }
+        } catch (err) {
+          finish(false, err || new Error('音频解码异常'));
+        }
+      });
+    }
+
     async decodeAudioDataSafe(arrayBuffer) {
+      if (!arrayBuffer || !arrayBuffer.byteLength) throw new Error('音频数据为空');
       this.ensure(false);
       try {
-        return await this.ctx.decodeAudioData(arrayBuffer.slice(0));
+        return await this._decodeOneCtx(this.ctx, arrayBuffer, 9000);
       } catch (_) {
+        // iPadOS / iOS Safari 主 AudioContext 处于挂起态时，OfflineAudioContext 仍可稳定完成 MP3 解码
+        const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if (OAC) {
+          try {
+            const offCtx = new OAC(2, 44100, 44100);
+            return await this._decodeOneCtx(offCtx, arrayBuffer, 9000);
+          } catch (_) {}
+        }
         this.rebuildContext();
-        return await this.ctx.decodeAudioData(arrayBuffer.slice(0));
+        return await this._decodeOneCtx(this.ctx, arrayBuffer, 9000);
       }
     }
 
@@ -14984,6 +15234,61 @@
     return `${sign}${txt}dB`;
   }
 
+  async function fetchWithTimeoutRetry(url, opts = {}) {
+    const timeoutMs = opts.timeoutMs || 11000;
+    const retries = Number.isInteger(opts.retries) ? opts.retries : 2;
+    const responseType = opts.responseType || 'arrayBuffer';
+    const minBytes = opts.minBytes || 0;
+    const expectBinary = !!opts.expectBinary;
+    let lastErr = null;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      const reqUrl = attempt >= 2
+        ? `${url}${url.includes('?') ? '&' : '?'}_r=${Date.now()}_${attempt}`
+        : url;
+      const cacheMode = attempt === 0 ? 'default' : (attempt === 1 ? 'reload' : 'no-store');
+      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      let timer = null;
+      try {
+        const fetchPromise = (async () => {
+          const res = await fetch(reqUrl, Object.assign({ cache: cacheMode }, controller ? { signal: controller.signal } : {}));
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (responseType === 'json') {
+            return await res.json();
+          }
+          const ab = await res.arrayBuffer();
+          if (minBytes > 0 && (!ab || ab.byteLength < minBytes)) {
+            throw new Error(`资源大小异常 (${ab ? ab.byteLength : 0}B)`);
+          }
+          if (expectBinary && ab && ab.byteLength >= 16) {
+            const head = new Uint8Array(ab, 0, 16);
+            let s = '';
+            for (let k = 0; k < head.length; k++) s += String.fromCharCode(head[k]);
+            if (/^\s*<(?:!doc|html|head|body)/i.test(s)) {
+              throw new Error('返回了网页而非音频（请确认 assets 目录文件完整）');
+            }
+          }
+          return ab;
+        })();
+        const timeoutPromise = new Promise((_, rej) => {
+          timer = setTimeout(() => {
+            if (controller) { try { controller.abort(); } catch (_) {} }
+            rej(new Error('请求超时'));
+          }, timeoutMs);
+        });
+        const data = await Promise.race([fetchPromise, timeoutPromise]);
+        clearTimeout(timer);
+        return data;
+      } catch (err) {
+        clearTimeout(timer);
+        lastErr = err || new Error('网络异常');
+        if (attempt < retries) {
+          await new Promise(r => setTimeout(r, 450 * (attempt + 1)));
+        }
+      }
+    }
+    throw lastErr || new Error('资源加载失败');
+  }
+
   async function ensureSongAudioBuffer(song) {
     if (!song) return null;
     if (song.audioBuffer) {
@@ -14991,9 +15296,11 @@
       touchSongAudioLRU(song);
       return song.audioBuffer;
     }
-    if (songAudioPending.has(song.id)) {
-      return songAudioPending.get(song.id);
+    const existingEntry = songAudioPending.get(song.id);
+    if (existingEntry && (Date.now() - existingEntry.startedAt) < 28000) {
+      return existingEntry.promise;
     }
+    song._lastAudioError = '';
     const task = (async () => {
       audio.ensure();
       if (song.isCustom && song.audioId) {
@@ -15005,18 +15312,24 @@
           touchSongAudioLRU(song);
           return song.audioBuffer;
         }
-        showToast('未找到本地音频缓存，请重新导入音频', true);
+        song._lastAudioError = '未找到本地音频缓存，请重新导入音频';
+        showToast(song._lastAudioError, true);
         return null;
       }
       if (song.embeddedMp3Url) {
-        const res = await fetch(song.embeddedMp3Url);
-        if (!res.ok) throw new Error(`内置音频加载失败 (${res.status})`);
-        const ab = await res.arrayBuffer();
-        song.audioBuffer = await audio.decodeAudioDataSafe(ab);
-        song.duration = song.audioBuffer.duration;
-        ensureSongLoudness(song, song.audioBuffer, true);
-        touchSongAudioLRU(song);
-        return song.audioBuffer;
+        try {
+          const ab = await fetchWithTimeoutRetry(song.embeddedMp3Url, {
+            timeoutMs: 11000, retries: 2, responseType: 'arrayBuffer', minBytes: 4096, expectBinary: true
+          });
+          song.audioBuffer = await audio.decodeAudioDataSafe(ab);
+          song.duration = song.audioBuffer.duration;
+          ensureSongLoudness(song, song.audioBuffer, true);
+          touchSongAudioLRU(song);
+          return song.audioBuffer;
+        } catch (err) {
+          song._lastAudioError = `音频加载失败：${(err && err.message) || '网络异常'}`;
+          throw err;
+        }
       }
       if (song.embeddedMp3B64) {
         const bin = atob(song.embeddedMp3B64);
@@ -15033,11 +15346,12 @@
       touchSongAudioLRU(song);
       return song.audioBuffer;
     })();
-    songAudioPending.set(song.id, task);
+    const entry = { promise: task, startedAt: Date.now() };
+    songAudioPending.set(song.id, entry);
     try {
       return await task;
     } finally {
-      if (songAudioPending.get(song.id) === task) songAudioPending.delete(song.id);
+      if (songAudioPending.get(song.id) === entry) songAudioPending.delete(song.id);
     }
   }
 
@@ -15489,6 +15803,7 @@
   const BUILTIN_AZURE_MP3_URL = './assets/azure_pulse.mp3';
   const BUILTIN_AZURE_CHARTS_URL = './assets/azure_pulse_charts.json';
   let BUILTIN_AZURE_PACKED_CHARTS = null;
+  let _azureChartsPromise = null;
 
   function applyPackedChartsToAzureSong(song, packed) {
     if (!song || !packed) return;
@@ -15531,22 +15846,34 @@
   }
 
   async function loadBuiltInAzureCharts() {
-    try {
-      if (!BUILTIN_AZURE_PACKED_CHARTS) {
-        const res = await fetch(BUILTIN_AZURE_CHARTS_URL);
-        if (!res.ok) return false;
-        BUILTIN_AZURE_PACKED_CHARTS = await res.json();
-      }
+    if (BUILTIN_AZURE_PACKED_CHARTS) {
       const az = songLibrary.find(s => s && s.id === 'azure_pulse');
-      if (az) {
+      if (az && !(az.charts && az.charts['4k'] && az.charts['4k'].hd && az.charts['4k'].hd.length)) {
         applyPackedChartsToAzureSong(az, BUILTIN_AZURE_PACKED_CHARTS);
         ensureSongStructure(az);
       }
       return true;
-    } catch (e) {
-      console.warn('loadBuiltInAzureCharts failed:', e);
-      return false;
     }
+    if (_azureChartsPromise) return _azureChartsPromise;
+    _azureChartsPromise = (async () => {
+      try {
+        BUILTIN_AZURE_PACKED_CHARTS = await fetchWithTimeoutRetry(BUILTIN_AZURE_CHARTS_URL, {
+          timeoutMs: 9000, retries: 2, responseType: 'json'
+        });
+        const az = songLibrary.find(s => s && s.id === 'azure_pulse');
+        if (az) {
+          applyPackedChartsToAzureSong(az, BUILTIN_AZURE_PACKED_CHARTS);
+          ensureSongStructure(az);
+        }
+        return true;
+      } catch (e) {
+        console.warn('loadBuiltInAzureCharts failed:', e);
+        return false;
+      } finally {
+        _azureChartsPromise = null;
+      }
+    })();
+    return _azureChartsPromise;
   }
 
   function createBuiltInSongs() {
@@ -18600,11 +18927,23 @@
       topW = bottomW * 0.29;
     }
     const gset = geo || getTrackGeoSettings(isLandscape4k);
+    // v0.9.72 读取设备真实底部安全区（iPad Home 横条约 20px），避免底栏文字被白条遮挡及底部按键区落入系统边缘防误触区
+    let safeBotPx = 0;
+    if (h >= 360 && !(isLandscape4k && W < H)) {
+      try {
+        const sabRaw = getComputedStyle(document.documentElement).getPropertyValue('--pulse-sab');
+        safeBotPx = Math.max(0, Math.round(parseFloat(sabRaw) || 0));
+      } catch (_) {}
+      // iPadOS 全屏大横屏兜底：即使在部分 Safari 版本下 env(safe-area-inset-bottom) 偶发报 0，仍保底 16px 抬离 Home 横条
+      if (safeBotPx < 14 && isLandscape4k && w >= 860 && h >= 580 && isTouchPlayDevice()) {
+        safeBotPx = 16;
+      }
+    }
     // v0.7.0 彻底解耦「面板离底位置」与「按键区高度」：底边 recBotY 与按键区高度 keyAreaH 各自独立，绝不互锁卡死
     const minBotH = gset.hideBottom
-      ? 0
-      : (h < 220 ? Math.max(10, Math.round(h * 0.08)) : (isLandscape4k ? 28 : 34));
-    const maxRecBotY = gset.hideBottom ? h : Math.max(h * 0.65, h - minBotH);
+      ? safeBotPx
+      : ((h < 220 ? Math.max(10, Math.round(h * 0.08)) : (isLandscape4k ? 28 : 34)) + safeBotPx);
+    const maxRecBotY = (gset.hideBottom && safeBotPx === 0) ? h : Math.max(h * 0.65, h - minBotH);
 
     // 1) 面板离底位置 (0% = 紧贴底栏，越大整体面板越高)
     const bottomLift = clamp(Number(gset.judgeY) || 0, 0, 24);
@@ -18827,7 +19166,9 @@
     hud.dataset.hudtheme = hudTheme;
     hud.dataset.playrot = playRot ? (settings.landscapeFlip ? 'ccw' : 'cw') : '0';
     hud.classList.toggle('hud-connected', isConnectedHud);
+    const isIpadPlayLg = !playRot && ls4k && W >= 860 && H >= 580 && isTouchPlayDevice();
     hud.classList.toggle('hud-landscape', ls4k);
+    hud.classList.toggle('hud-ipad-lg', isIpadPlayLg);
     hud.classList.toggle('hud-rmark', isRmHud);
     hud.classList.toggle('hud-hide-bottom', !!settings.hideHudBottom);
     if (playRot) {
@@ -19137,12 +19478,14 @@
       if (abs <= jw.good && abs < bestAbs) { bestAbs = abs; target = n; }
     }
 
+    // v0.9.72 跨轨容错仅针对压在轨缝上的击打（<=0.56 且在紧密时间窗内），杜绝高速段误吞相邻轨下一拍
     if (!target && isMultiKeyMode(game.mode) && contLane !== null) {
+      const adjWin = Math.min(jw.great, 0.095);
       for (const n of game.notes) {
         if (n.judged || n.holding || n.type === 'flick') continue;
-        if (Math.abs(contLane - n.lane) > 0.72) continue;
+        if (Math.abs(contLane - n.lane) > 0.56) continue;
         const abs = Math.abs(nowSong - n.time) / rate;
-        if (abs <= jw.good && abs < bestAbs) { bestAbs = abs; target = n; }
+        if (abs <= adjWin && abs < bestAbs) { bestAbs = abs; target = n; }
       }
     }
 
@@ -21560,15 +21903,15 @@
         c.fillStyle = gRm; c.beginPath(); c.moveTo(gtL, glowTopY); c.lineTo(gtR, glowTopY); c.lineTo(bR, judgeY); c.lineTo(bL, judgeY); c.closePath(); c.fill();
         c.restore();
       } else if (isO2JamU) {
-        const glowTopY = judgeY - (judgeY - topY) * 0.52;
+        const glowTopY = judgeY - (judgeY - topY) * 0.46;
         const wGT = widthAtY(glowTopY);
         const gtL = cx - wGT / 2 + (wGT * i) / laneCount, gtR = cx - wGT / 2 + (wGT * (i + 1)) / laneCount;
-        const o2Rgb = isCenterLane(i) ? '253, 224, 71' : (isPrimaryLane(i) ? '254, 252, 174' : '171, 255, 255');
-        const o2A = Math.min(0.62, ((lanePressed[i] || laneHolding[i]) ? 0.28 : 0) + fA * 0.42);
+        const o2Rgb = isCenterLane(i) ? '250, 204, 21' : (isPrimaryLane(i) ? '163, 230, 53' : '45, 212, 191');
+        const o2A = Math.min(0.46, ((lanePressed[i] || laneHolding[i]) ? 0.22 : 0) + fA * 0.30);
         const gO2 = c.createLinearGradient(0, judgeY, 0, glowTopY);
-        gO2.addColorStop(0, `rgba(255, 255, 255, ${(o2A * 0.92).toFixed(3)})`);
-        gO2.addColorStop(0.22, `rgba(${o2Rgb}, ${(o2A * 0.72).toFixed(3)})`);
-        gO2.addColorStop(0.62, `rgba(${o2Rgb}, ${(o2A * 0.22).toFixed(3)})`);
+        gO2.addColorStop(0, `rgba(255, 255, 255, ${(o2A * 0.78).toFixed(3)})`);
+        gO2.addColorStop(0.22, `rgba(${o2Rgb}, ${(o2A * 0.62).toFixed(3)})`);
+        gO2.addColorStop(0.62, `rgba(${o2Rgb}, ${(o2A * 0.18).toFixed(3)})`);
         gO2.addColorStop(1, `rgba(${o2Rgb}, 0)`);
         c.save(); c.globalCompositeOperation = 'lighter';
         c.fillStyle = gO2; c.beginPath(); c.moveTo(gtL, glowTopY); c.lineTo(gtR, glowTopY); c.lineTo(bR, judgeY); c.lineTo(bL, judgeY); c.closePath(); c.fill();
@@ -21968,79 +22311,80 @@
           c.fillStyle = pressed ? '#ffffff' : 'rgba(224, 242, 254, 0.78)';
 
         } else if (isO2JamU) {
-          // v0.9.61 O2Jam Ultimate V3 原版暖白淡黄自发光玻璃按键区（柔和霜白淡金透光外晕 + 按压炽白光晕爆亮，无杂乱装饰条）
+          // v0.9.72 O2Jam Ultimate V3 深透琉璃键体（彻底去除待机态 lighter 叠加泛白过曝，按下与未按明暗对比清晰利落）
           const kp = trapKeyPath(i, null, 'round');
           const rc = Math.min(6, Math.max(2.2, (kp.yB - kp.yT) * 0.16));
-          const glowPower = Math.max(pressed ? 0.95 : 0, fA);
+          const keyH = Math.max(8, kp.yB - kp.yT);
+          const keyW = Math.max(20, kp.x2B - kp.x1B);
+          const glowPower = Math.max(pressed ? 0.92 : 0, fA);
           const midK = lerpTrap(kp, 0.5, 0.50);
-          const radK = Math.max(24, (kp.x2B - kp.x1B) * 0.72);
+          const isCtrK = isCenterLane(i);
+          const isPrimK = isPrimaryLane(i);
+          const tintRgb = isCtrK ? '250, 204, 21' : (isPrimK ? '163, 230, 53' : '45, 212, 191');
 
           c.save();
-          // 1) 按键向外发散的柔和暖白/淡青黄光晕（待机即有清晰自发光氛围，按压瞬间强烈溢光）
-          c.save();
-          c.globalCompositeOperation = 'lighter';
-          const auraG = c.createRadialGradient(midK.x, midK.y, 2, midK.x, midK.y, radK * (pressed ? 1.48 : 1.16));
-          if (pressed) {
-            auraG.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
-            auraG.addColorStop(0.42, 'rgba(246, 255, 178, 0.56)');
-            auraG.addColorStop(0.76, 'rgba(217, 255, 120, 0.22)');
-            auraG.addColorStop(1, 'rgba(217, 255, 120, 0)');
-          } else {
-            auraG.addColorStop(0, 'rgba(255, 255, 232, 0.42)');
-            auraG.addColorStop(0.48, 'rgba(236, 255, 150, 0.22)');
-            auraG.addColorStop(1, 'rgba(220, 255, 110, 0)');
+          // 1) 仅在按压或击打瞬间触发克制外晕（严格控制在单键宽度内，绝不跨键叠爆成纯白）
+          if (pressed || fA > 0.06) {
+            c.save();
+            c.globalCompositeOperation = 'lighter';
+            const rAura = Math.min(keyW * 0.72, keyH * 1.85);
+            const auraA = pressed ? 0.42 : (fA * 0.36);
+            const auraG = c.createRadialGradient(midK.x, midK.y, 2, midK.x, midK.y, rAura);
+            auraG.addColorStop(0, `rgba(255, 255, 240, ${auraA.toFixed(3)})`);
+            auraG.addColorStop(0.50, `rgba(${tintRgb}, ${(auraA * 0.55).toFixed(3)})`);
+            auraG.addColorStop(1, `rgba(${tintRgb}, 0)`);
+            c.fillStyle = auraG;
+            c.fillRect(midK.x - rAura, midK.y - rAura * 0.75, rAura * 2, rAura * 1.5);
+            c.restore();
           }
-          c.fillStyle = auraG;
-          c.fillRect(midK.x - radK * 1.6, kp.yT - radK * 0.72, radK * 3.2, (kp.yB - kp.yT) + radK * 1.15);
-          c.restore();
 
-          // 2) 主发光磨砂玻璃键体（保留 O2 招牌暖白淡黄发光块，零 shadowBlur 保 60fps）
+          // 2) 主键体：待机深邃半透暗琉璃（透出曲绘 + 清晰分区），按压瞬间亮透青柠/冰青白
           const pg = c.createLinearGradient(0, kp.yT, 0, kp.yB);
           if (pressed) {
-            pg.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
-            pg.addColorStop(0.48, 'rgba(255, 255, 236, 0.94)');
-            pg.addColorStop(1, 'rgba(248, 255, 178, 0.88)');
+            pg.addColorStop(0, 'rgba(255, 255, 250, 0.92)');
+            pg.addColorStop(0.45, `rgba(${tintRgb}, 0.72)`);
+            pg.addColorStop(1, `rgba(${tintRgb}, 0.52)`);
           } else {
-            pg.addColorStop(0, 'rgba(254, 255, 232, 0.78)');
-            pg.addColorStop(0.42, 'rgba(246, 255, 184, 0.62)');
-            pg.addColorStop(0.84, 'rgba(230, 252, 134, 0.56)');
-            pg.addColorStop(1, 'rgba(216, 248, 108, 0.70)');
+            pg.addColorStop(0, 'rgba(20, 32, 46, 0.72)');
+            pg.addColorStop(0.55, 'rgba(11, 19, 30, 0.78)');
+            pg.addColorStop(1, `rgba(${tintRgb}, 0.22)`);
           }
           c.fillStyle = pg;
           traceRoundedTrapPath(c, kp.x1T, kp.x2T, kp.x1B, kp.x2B, kp.yT, kp.yB, rc);
           c.fill();
 
-          // 3) 键面内部柔和白色中心发光核（立体通透光感）
+          // 3) 键面顶部精致玻璃高光条与底部卡槽微光边（克制不过曝）
           c.save();
           c.clip();
-          const coreG = c.createRadialGradient(midK.x, kp.yT + (kp.yB - kp.yT) * 0.34, 1, midK.x, midK.y, radK * 0.78);
-          coreG.addColorStop(0, pressed ? 'rgba(255, 255, 255, 0.95)' : 'rgba(255, 255, 255, 0.62)');
-          coreG.addColorStop(0.55, pressed ? 'rgba(255, 255, 240, 0.45)' : 'rgba(255, 255, 224, 0.16)');
-          coreG.addColorStop(1, 'rgba(255, 255, 224, 0)');
-          c.globalCompositeOperation = 'lighter';
-          c.fillStyle = coreG;
-          c.fillRect(kp.x1B - 8, kp.yT - 4, (kp.x2B - kp.x1B) + 16, (kp.yB - kp.yT) + 8);
+          const topSpec = c.createLinearGradient(0, kp.yT, 0, kp.yT + keyH * 0.36);
+          topSpec.addColorStop(0, pressed ? 'rgba(255, 255, 255, 0.78)' : 'rgba(230, 250, 255, 0.24)');
+          topSpec.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          c.fillStyle = topSpec;
+          c.fillRect(kp.x1B - 4, kp.yT, keyW + 8, keyH * 0.36);
+
+          c.fillStyle = pressed ? 'rgba(255, 255, 255, 0.55)' : `rgba(${tintRgb}, 0.34)`;
+          c.fillRect(kp.x1B + 6, kp.yB - Math.max(2.5, keyH * 0.08), Math.max(8, keyW - 12), Math.max(2.5, keyH * 0.08));
           c.restore();
 
-          // 4) 锐利亮白发光外沿（双层轻光晕描边，替代昂贵的 shadowBlur）
+          // 4) 锐利金属琉璃描边（未按清晰勾勒四键分界，按压炽白高亮）
           traceRoundedTrapPath(c, kp.x1T, kp.x2T, kp.x1B, kp.x2B, kp.yT, kp.yB, rc);
-          c.strokeStyle = pressed ? 'rgba(255, 255, 240, 0.45)' : 'rgba(236, 255, 148, 0.34)';
-          c.lineWidth = pressed ? 4.4 : 3.2;
+          c.strokeStyle = pressed ? `rgba(${tintRgb}, 0.52)` : `rgba(${tintRgb}, 0.24)`;
+          c.lineWidth = pressed ? 3.4 : 2.2;
           c.stroke();
-          c.strokeStyle = pressed ? '#ffffff' : 'rgba(255, 255, 228, 0.92)';
-          c.lineWidth = pressed ? 2.0 : 1.3;
+          c.strokeStyle = pressed ? '#ffffff' : 'rgba(218, 244, 255, 0.72)';
+          c.lineWidth = pressed ? 1.8 : 1.15;
           c.stroke();
 
           if (glowPower > 0.08 && fA > 0.04) {
             c.globalCompositeOperation = 'lighter';
-            c.fillStyle = `rgba(255, 255, 255, ${(fA * 0.82).toFixed(3)})`;
+            c.fillStyle = `rgba(255, 255, 255, ${(fA * 0.45).toFixed(3)})`;
             traceRoundedTrapPath(c, kp.x1T, kp.x2T, kp.x1B, kp.x2B, kp.yT, kp.yB, rc);
             c.fill();
-            c.strokeStyle = '#ffffff'; c.globalAlpha = clamp(fA * 0.98, 0, 1); c.lineWidth = 3.2;
+            c.strokeStyle = '#ffffff'; c.globalAlpha = clamp(fA * 0.92, 0, 1); c.lineWidth = 2.6;
             c.beginPath(); c.moveTo(kp.x1T + 2, judgeY); c.lineTo(kp.x2T - 2, judgeY); c.stroke();
           }
           c.restore();
-          c.fillStyle = '#1e293b';
+          c.fillStyle = pressed ? '#0f172a' : 'rgba(226, 242, 255, 0.72)';
 
         } else if (isPoster) {
           // v0.7.2 全屏画报：高定悬空细框触控板 + 上下双发丝金白边 + 对称音律刻度细丝 + 竖向光幕扫亮
@@ -23440,7 +23784,7 @@
 
     if (id === 'taiko') {
       const disp = isPerf ? '良' : ((isGreat || isGood) ? '可' : (isMiss ? '不可' : text));
-      c.font = `900 ${Math.round(size * 1.24)}px "Noto Sans SC", "PingFang SC", system-ui, sans-serif`;
+      c.font = `900 ${Math.round(size * 1.14)}px "Noto Sans SC", "PingFang SC", system-ui, sans-serif`;
       c.lineWidth = Math.max(3.4, size * 0.18); c.strokeStyle = '#18181b'; c.lineJoin = 'round';
       c.strokeText(disp, 0, 0);
       if (isPerf) {
@@ -23468,7 +23812,7 @@
       const spKey = isPerf ? 'jp' : (isGreat ? 'jg' : (isGood ? null : 'jm'));
       const jRc = (spKey && rmv4Atlas.ready) ? RMV4_ATLAS_RECTS[spKey] : null;
       if (jRc && rmv4Atlas.img) {
-        const jH = Math.max(20, size * 1.24);
+        const jH = Math.max(18, size * 1.16);
         const jW = jH * (jRc[2] / Math.max(1, jRc[3]));
         const rmPop = age < 0.08 ? (1.16 - (age / 0.08) * 0.16) : 1.0;
         c.save();
@@ -23513,7 +23857,7 @@
       const spKey = isPerf ? 'jp' : (isGreat ? 'jg' : (isGood ? 'jd' : 'jm'));
       const jRc = o2Atlas.ready ? O2_ATLAS_RECTS[spKey] : null;
       if (jRc && o2Atlas.img) {
-        const jH = Math.max(18, size * 1.14);
+        const jH = Math.max(18, size * 1.26);
         const jW = jH * (jRc[2] / Math.max(1, jRc[3]));
         const o2Pop = age < 0.08 ? (1.14 - (age / 0.08) * 0.14) : 1.0;
         c.save();
@@ -23569,7 +23913,7 @@
       const serif = '"Noto Serif SC", "Songti SC", "Baskerville", "Times New Roman", serif';
       const disp = text.split('').join(' ');
       const col = isPerf ? ip.perfect : (isGreat ? ip.great : (isGood ? ip.good : ip.miss));
-      c.font = `900 ${Math.round(size * 0.90)}px ${serif}`;
+      c.font = `900 ${Math.round(size * 1.04)}px ${serif}`;
       if (ip.isLight) { c.lineWidth = 2.8; c.strokeStyle = 'rgba(243, 239, 228, 0.88)'; c.strokeText(disp, 0, 0); }
       else { c.lineWidth = 3.0; c.strokeStyle = 'rgba(0,0,0,0.82)'; c.strokeText(disp, 0, 0); }
       c.fillStyle = col; c.fillText(disp, 0, 0);
@@ -23588,7 +23932,7 @@
       }
     } else if (id === 'rmark') {
       c.lineWidth = Math.max(2.2, size * 0.13); c.strokeStyle = 'rgba(0,0,0,0.84)';
-      c.font = `900 ${size}px system-ui, -apple-system, sans-serif`;
+      c.font = `900 ${Math.round(size * 1.04)}px system-ui, -apple-system, sans-serif`;
       c.strokeText(text, 0, 0);
       if (isPerf) {
         const pg = c.createLinearGradient(0, -size, 0, 3);
@@ -23613,7 +23957,7 @@
     } else if (id === 'ui_arcade') {
       const disp = isMiss ? '× MISS ×' : `[ ${text} ]`;
       const fg = isPerf ? '#fde047' : (isGreat ? '#38bdf8' : (isGood ? '#fb923c' : '#f43f5e'));
-      c.font = `900 ${Math.round(size * 0.92)}px ui-monospace, SFMono-Regular, monospace`;
+      c.font = `900 ${Math.round(size * 1.02)}px ui-monospace, SFMono-Regular, monospace`;
       const tw = c.measureText(disp).width + 14, bh = size + 6;
       c.fillStyle = isMiss ? 'rgba(60, 10, 20, 0.88)' : 'rgba(10, 14, 22, 0.84)';
       c.fillRect(-tw / 2, -size + 1, tw, bh);
@@ -23625,7 +23969,7 @@
       const ep = sk.edPal;
       const disp = isPerf ? 'PERFECT!' : (isMiss ? 'MISS!' : text);
       c.rotate(isMiss ? 0.07 : -0.05);
-      c.font = `italic 900 ${Math.round(size * 1.08)}px system-ui, -apple-system, sans-serif`;
+      c.font = `italic 900 ${Math.round(size * 1.06)}px system-ui, -apple-system, sans-serif`;
       if (isMiss) {
         const tw = c.measureText(disp).width + 14, bh = size + 6;
         c.fillStyle = ep.shadow; c.fillRect(-tw / 2 + 3, -size + 4, tw, bh);
@@ -23644,7 +23988,7 @@
     } else if (id === 'ui_poster') {
       const disp = text.split('').join(' ');
       const col = isPerf ? '#ffffff' : (isGreat ? '#fde047' : (isGood ? '#cbd5e1' : '#fb7185'));
-      c.font = `700 ${Math.round(size * 0.86)}px "Times New Roman", "Didot", "Baskerville", serif`;
+      c.font = `700 ${Math.round(size * 1.00)}px "Times New Roman", "Didot", "Baskerville", serif`;
       c.fillStyle = col; c.fillText(disp, 0, 0);
       const uw = Math.min(130, c.measureText(disp).width * 0.72);
       c.strokeStyle = isMiss ? '#fb7185' : '#fde047'; c.lineWidth = 1.2;
@@ -23664,8 +24008,10 @@
     const isRmark = !!activeSk.rmarkStyle;
     const isLightSkin = !!activeSk.isLightBg;
     const fxX = is1k ? pw * 0.22 : pw / 2;
-    const comboSize = isLandscape4k ? clamp(Math.round(ph * 0.115), 36, 52) : 48;
-    const comboY = is1k ? ph * 0.32 : (isLandscape4k ? ph * 0.38 : ph * 0.36);
+    const jScaleMul = clamp((Number(settings.judgeScale) || 100) / 100, 0.6, 1.6);
+    const comboScaleMul = 0.78 + 0.22 * jScaleMul;
+    const comboSize = Math.round((isLandscape4k ? clamp(Math.round(ph * 0.095), 38, 60) : clamp(Math.round(ph * 0.064), 42, 56)) * comboScaleMul);
+    const comboY = is1k ? ph * 0.32 : (isLandscape4k ? ph * 0.39 : ph * 0.36);
 
     // 开场空白缓冲期极简 READY 柔光提示
     if (game.phase === 'PLAYING' && game.leadInDur > 0.75) {
@@ -23708,8 +24054,11 @@
       const age = (performance.now() - game.lastJudge.time) / 1000;
       if (age < 0.45) {
         ctx.save(); ctx.globalAlpha = clamp(1 - age / 0.45, 0, 1);
-        const jy = (activeSk.isO2JamU || activeSk.isRmV4) ? (comboY - comboSize * 0.86 - 10) : (is1k ? (comboY - comboSize * 0.92 - 6) : (comboY - comboSize * 0.92 - 8));
-        const jSize = isLandscape4k ? clamp(Math.round(ph * 0.052), 18, 24) : 22;
+        const baseJSize = isLandscape4k ? clamp(Math.round(ph * 0.044), 21, 32) : clamp(Math.round(ph * 0.032), 21, 28);
+        const jSize = Math.round(baseJSize * jScaleMul);
+        const jy = (activeSk.isO2JamU || activeSk.isRmV4)
+          ? (comboY - comboSize * 0.88 - Math.max(10, jSize * 0.32))
+          : (is1k ? (comboY - comboSize * 0.92 - 8) : (comboY - comboSize * 0.92 - Math.max(8, jSize * 0.28)));
         drawSkinJudge(ctx, fxX, jy, game.lastJudge.text, game.lastJudge.sub, game.lastJudge.color, age, jSize, activeSk);
         ctx.restore();
       }
@@ -26278,9 +26627,12 @@
     const cols = getLaneCount(game.mode);
     const isRm = isRmarkSkin(getActiveSkinId(game.mode));
     const g = getFallingGeom(pw, ph, cols, ls4k, isRm);
-    // v0.9.70: 放宽纵向透视采样下限，iPad / 大屏习惯在判定线偏上方击打时精确贴合视觉梯形轨宽
-    const sampleMinY = g.topY + (g.judgeY - g.topY) * 0.35;
-    const sampleY = clamp(pt.y, sampleMinY, g.recBotY);
+    // v0.9.72: 温和融合透视采样 Y（锚定判定区，手指偏高 40~100px 时轨道不急剧内缩，彻底杜绝 iPad 大倾角串轨漏键）
+    const blendedY = pt.y < g.judgeY
+      ? g.judgeY - (g.judgeY - pt.y) * 0.40
+      : pt.y;
+    const sampleMinY = g.judgeY - (g.judgeY - g.topY) * 0.22;
+    const sampleY = clamp(blendedY, sampleMinY, g.recBotY);
     const spanW = Math.max(1, g.widthAtY(sampleY));
     const norm = ((pt.x - (pw - spanW) / 2) / spanW) * cols;
     const lane = clamp(Math.floor(norm), 0, cols - 1);
@@ -26298,8 +26650,9 @@
     } else if (game.mode === '2k') {
       const _m = getPlayfieldMetrics(), _g = getFallingGeom(_m.pw, _m.ph, 2, _m.ls4k, isRmarkSkin(getActiveSkinId('2k')));
       const _pt = screenToPlayfield(clientX, clientY);
-      const _minY = _g.topY + (_g.judgeY - _g.topY) * 0.35;
-      const _sY = clamp(_pt.y, _minY, _g.recBotY);
+      const _bY = _pt.y < _g.judgeY ? _g.judgeY - (_g.judgeY - _pt.y) * 0.40 : _pt.y;
+      const _minY = _g.judgeY - (_g.judgeY - _g.topY) * 0.22;
+      const _sY = clamp(_bY, _minY, _g.recBotY);
       const _spanW = Math.max(1, _g.widthAtY(_sY));
       const lane = clamp(Math.floor((_pt.x - (_m.pw - _spanW) * 0.5) / _spanW * 2), 0, 1);
       activePointers.set(pid, { lane, contLane: lane });
@@ -26359,24 +26712,41 @@
     }
   }
 
-  // v0.9.70: 原生多点 TouchEvent 引擎（解决 iPadOS / iOS WebKit 多指连打、双押/三押被系统手势吞点或 pointercancel 断触问题）
+  // v0.9.72: 原生多点 TouchEvent 实时差分自愈引擎（capture 阶段直达，每帧同步 e.touches 清除幽灵指，局内仅放行暂停/返回按钮）
   const USE_NATIVE_TOUCH_GAMEPLAY = ('ontouchstart' in window);
   if (USE_NATIVE_TOUCH_GAMEPLAY) {
-    const isUiTouchTarget = (t) => !!(t && t.target && t.target.closest && t.target.closest('[data-ui="true"]'));
+    const isPlayingHudBtn = (t) => {
+      const el = t && t.target;
+      if (!el || !el.closest) return false;
+      return !!el.closest('#btnPause, #btnBackToStudioHud');
+    };
+    const reconcileActiveTouches = (touchList) => {
+      if (!touchList) return;
+      const liveIds = new Set();
+      for (let i = 0; i < touchList.length; i++) liveIds.add('t_' + touchList[i].identifier);
+      const stale = [];
+      for (const k of activePointers.keys()) {
+        if (typeof k === 'string' && k.startsWith('t_') && !liveIds.has(k)) stale.push(k);
+      }
+      for (const k of stale) handlePlayPointerEnd(k);
+    };
+
     window.addEventListener('touchstart', (e) => {
       if (game.phase !== 'PLAYING') return;
+      reconcileActiveTouches(e.touches);
       let handled = false;
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
-        if (isUiTouchTarget(t)) continue;
+        if (isPlayingHudBtn(t)) continue;
         handled = true;
         handlePlayPointerStart('t_' + t.identifier, t.clientX, t.clientY);
       }
       if (handled && e.cancelable) e.preventDefault();
-    }, { passive: false });
+    }, { passive: false, capture: true });
 
     window.addEventListener('touchmove', (e) => {
       if (game.phase !== 'PLAYING') return;
+      reconcileActiveTouches(e.touches);
       let handled = false;
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
@@ -26386,7 +26756,7 @@
         handlePlayPointerMove(pid, t.clientX, t.clientY);
       }
       if (handled && e.cancelable) e.preventDefault();
-    }, { passive: false });
+    }, { passive: false, capture: true });
 
     const onNativeTouchEnd = (e) => {
       let handled = false;
@@ -26398,21 +26768,15 @@
           handlePlayPointerEnd(pid);
         }
       }
-      if (e.touches && e.touches.length === 0) {
-        const stale = [];
-        for (const k of activePointers.keys()) {
-          if (typeof k === 'string' && k.startsWith('t_')) stale.push(k);
-        }
-        for (const k of stale) handlePlayPointerEnd(k);
-      }
+      reconcileActiveTouches(e.touches);
       if (handled && game.phase === 'PLAYING' && e.cancelable) e.preventDefault();
     };
-    window.addEventListener('touchend', onNativeTouchEnd, { passive: false });
-    window.addEventListener('touchcancel', onNativeTouchEnd, { passive: false });
+    window.addEventListener('touchend', onNativeTouchEnd, { passive: false, capture: true });
+    window.addEventListener('touchcancel', onNativeTouchEnd, { passive: false, capture: true });
 
     const blockPlayGesture = (e) => { if (game.phase === 'PLAYING' && e.cancelable) e.preventDefault(); };
-    window.addEventListener('gesturestart', blockPlayGesture, { passive: false });
-    window.addEventListener('gesturechange', blockPlayGesture, { passive: false });
+    window.addEventListener('gesturestart', blockPlayGesture, { passive: false, capture: true });
+    window.addEventListener('gesturechange', blockPlayGesture, { passive: false, capture: true });
   }
 
   window.addEventListener('pointerdown', (e) => {
@@ -30312,6 +30676,7 @@
 
   // 切回前台后的首次任意点击/按键（捕获阶段），在用户手势内第一时间唤醒或重建被系统挂起的 AudioContext
   const wakeAudioOnGesture = () => {
+    if (game.phase === 'PLAYING' && audio.ctx && audio.ctx.state === 'running' && !audio.needsRebuild && !audio.wasHidden) return;
     audio.unlockFromGesture();
     if (pendingPreviewSongId && game.phase === 'MENU' && !studio.active && settings.previewEnabled && !audio.isPreviewing) {
       const target = songLibrary.find(s => s.id === pendingPreviewSongId) || getSelectedSong();
@@ -30478,7 +30843,7 @@
     }
   }
 
-  function primeCoverCache(coverId, dataUrl, keepFull = true) {
+  function primeCoverCache(coverId, dataUrl, keepFull = true, retryCount = 0) {
     if (!coverId || !dataUrl) return null;
     if (keepFull) {
       const existing = coverImageCache.get(coverId);
@@ -30489,15 +30854,41 @@
       }
       pruneFullCoverCache();
     }
+    const isRemoteUrl = !String(dataUrl).startsWith('data:') && !String(dataUrl).startsWith('blob:');
     const img = new Image();
-    const rec = { img, loaded: false };
+    const rec = { img, loaded: false, startedAt: Date.now() };
     if (keepFull) coverImageCache.set(coverId, rec);
+    let finished = false;
+    let loadTimer = null;
+    const handleFailure = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(loadTimer);
+      if (keepFull && coverImageCache.get(coverId) === rec) {
+        coverImageCache.delete(coverId);
+      }
+      if (isRemoteUrl && retryCount < 2) {
+        const baseUrl = String(dataUrl).split('?')[0];
+        setTimeout(() => {
+          const cur = coverImageCache.get(coverId);
+          if (cur && cur.loaded) return;
+          primeCoverCache(coverId, `${baseUrl}?_r=${retryCount + 1}_${Date.now()}`, keepFull, retryCount + 1);
+        }, 850 * (retryCount + 1));
+      }
+    };
     img.onload = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(loadTimer);
       rec.loaded = true;
       buildThumbFromImg(coverId, img);
       refreshCanvasesForCoverId(coverId, !keepFull);
       if (!keepFull) { img.src = ''; }
     };
+    img.onerror = handleFailure;
+    if (isRemoteUrl) {
+      loadTimer = setTimeout(handleFailure, 10000);
+    }
     img.src = dataUrl;
     return rec;
   }
@@ -30506,7 +30897,9 @@
     if (!coverId) return;
     if (coverId === BUILTIN_AZURE_COVER_ID && BUILTIN_AZURE_COVER_DATAURL) {
       const ex = coverImageCache.get(coverId);
-      if (!ex) primeCoverCache(coverId, BUILTIN_AZURE_COVER_DATAURL, true);
+      if (!ex || (!ex.loaded && (Date.now() - (ex.startedAt || 0) > 12000))) {
+        primeCoverCache(coverId, BUILTIN_AZURE_COVER_DATAURL, true, 0);
+      }
       return;
     }
     if (keepFull) {
@@ -30908,7 +31301,7 @@
       try {
         el = new Audio(BUILTIN_TITLE_BGM_URL);
         el.loop = false;
-        el.preload = 'auto';
+        el.preload = 'metadata';
         el.volume = 0;
         // 72s 精华循环段平滑尾端淡出 + 柔和重入，无缝循环无截断感
         el.addEventListener('timeupdate', () => {
@@ -31098,7 +31491,8 @@
         return;
       }
       pendingPreviewSongId = null;
-      const buf = await ensureSongAudioBuffer(song);
+      let buf = null;
+      try { buf = await ensureSongAudioBuffer(song); } catch (_) { return; }
       if (!buf || myToken !== previewReqToken || !settings.previewEnabled || game.phase !== 'MENU' || studio.active) return;
       const range = findDropPreviewRange(song, buf);
       audio.startPreviewLoop(buf, range.start, range.dur, song.id);
@@ -31371,7 +31765,10 @@
     loopMinCenter: 0
   };
   function shouldUseSongWheelLoop(count) {
-    return isMobileLandscapeMenu() && count >= 2;
+    if (!isMobileLandscapeMenu()) return false;
+    // v0.9.72 少曲时不循环重复贴卡（iPad 大屏 >= 8 首、手机横屏 >= 6 首才启用无限循环滚轮）
+    const minLoopCount = isLargeLandscapeMenu() ? 8 : 6;
+    return count >= minLoopCount;
   }
   function shouldUseSongWheelZoom() {
     return isMobileLandscapeMenu() && settings.uiStyle !== 'editorial' && settings.uiStyle !== 'ink';
@@ -31481,7 +31878,7 @@
       const targetCard = (preferredCard && list.contains(preferredCard))
         ? preferredCard
         : findBestSongCard(list, targetId, false);
-      const singleCopySel = songWheel.renderedLoopMode && shouldUseSongWheelZoom();
+      const singleCopySel = songWheel.renderedLoopMode;
       cards.forEach(c => {
         c.classList.toggle('selected', singleCopySel ? (c === targetCard) : (c.dataset.songId === targetId));
       });
@@ -31508,6 +31905,8 @@
     if (!list) return;
     const cards = list.querySelectorAll('.song-card');
     if (!cards.length) return;
+    const isLgFlat = isLargeLandscapeMenu() && !songWheel.renderedLoopMode;
+    list.classList.toggle('flat-list', isLgFlat);
     if (!shouldUseSongWheelZoom()) {
       for (const c of cards) {
         c.style.transform = '';
@@ -31516,11 +31915,22 @@
       }
       return;
     }
+    // v0.9.72 iPad 大屏少曲模式（无循环）：采用干净顶对齐列表 + 选中项居中微放大 (1.03x) 零裁切
+    if (isLgFlat) {
+      for (const c of cards) {
+        const isSel = c.classList.contains('selected');
+        c.style.transform = isSel ? 'translate3d(0, 0, 0) scale(1.03)' : 'translate3d(0, 0, 0) scale(0.98)';
+        c.style.opacity = isSel ? '1' : '0.76';
+        c.style.zIndex = isSel ? '5' : '1';
+      }
+      return;
+    }
     const vh = list.clientHeight;
     if (vh <= 0) return;
     const viewCenter = list.scrollTop + vh * 0.5;
     let bestCard = null;
     let bestDist = Infinity;
+    const isLgWheel = isLargeLandscapeMenu();
 
     for (const c of cards) {
       const ch = c.offsetHeight || 50;
@@ -31530,12 +31940,12 @@
         bestDist = dist;
         bestCard = c;
       }
-      // v0.6.8 强对比钟形滚轮曲线：中心模块显著放大 (1.11x + 右推 5px)，上下远端柔和缩小淡出 (0.80x)
-      const norm = clamp(dist / Math.max(76, vh * 0.27), 0, 1.45);
-      const focus = Math.exp(-norm * norm * 2.15);
-      const sc = 0.80 + 0.31 * focus;
-      const tx = focus * 5.0;
-      const op = 0.36 + 0.64 * focus;
+      const norm = clamp(dist / Math.max(76, vh * 0.28), 0, 1.45);
+      const focus = Math.exp(-norm * norm * (isLgWheel ? 1.85 : 2.15));
+      // v0.9.72 iPad 大屏居中聚焦放大 (0.92 -> 1.045，零右移防裁切)；手机横屏保持紧凑滚轮感 (0.82 -> 1.09)
+      const sc = isLgWheel ? (0.92 + 0.125 * focus) : (0.82 + 0.27 * focus);
+      const tx = isLgWheel ? 0 : (focus * 3.5);
+      const op = isLgWheel ? (0.52 + 0.48 * focus) : (0.38 + 0.62 * focus);
       c.style.transform = `translate3d(${tx.toFixed(1)}px, 0, 0) scale(${sc.toFixed(4)})`;
       c.style.opacity = op.toFixed(3);
       c.style.zIndex = focus > 0.65 ? '5' : (focus > 0.30 ? '3' : '1');
@@ -31626,7 +32036,7 @@
     } else {
       songWheel.vel = 0;
       if (loopOn) normalizeSongWheelLoopScroll(list);
-      if (!shouldUseSongWheelZoom()) {
+      if (!shouldUseSongWheelZoom() || (isLargeLandscapeMenu() && !songWheel.renderedLoopMode)) {
         songWheel.rafId = 0;
         return;
       }
@@ -31730,8 +32140,8 @@
         const cardsNow = list.querySelectorAll('.song-card');
         const firstCard = cardsNow[0];
         const ch = (firstCard && firstCard.offsetHeight) ? firstCard.offsetHeight : 50;
-        const pad = (cardsNow.length <= 1 && isLargeLandscapeMenu())
-          ? 10
+        const pad = isLargeLandscapeMenu()
+          ? 8
           : Math.max(26, Math.round(vh * 0.5 - ch * 0.5));
         list.style.paddingTop = pad + 'px';
         list.style.paddingBottom = pad + 'px';
@@ -32228,7 +32638,7 @@
       for (let copyIdx = 0; copyIdx < totalCopies; copyIdx++) {
         for (let sIdx = 0; sIdx < filtered.length; sIdx++) {
           const s = filtered[sIdx];
-          const isInitSel = (s.id === selectedSongId) && (!useLoop || !shouldUseSongWheelZoom() || copyIdx === halfCopies);
+          const isInitSel = (s.id === selectedSongId) && (!useLoop || copyIdx === halfCopies);
           const card = document.createElement('div');
           card.className = 'song-card' + (isInitSel ? ' selected' : '');
           card.dataset.songId = s.id;
@@ -32743,6 +33153,10 @@
     if (fsValEl) fsValEl.textContent = fsLabels[settings.fastSlowMode] || '仅非 P';
     document.querySelectorAll('[data-fastslow]').forEach(b => b.classList.toggle('active', b.dataset.fastslow === (settings.fastSlowMode || 'nonperf')));
     const swEb = document.getElementById('swErrorBar'); if (swEb) swEb.classList.toggle('on', settings.showErrorBar !== false);
+    const jSc = clamp(Math.round((Number(settings.judgeScale) || 100) / 5) * 5, 60, 160);
+    const jScEl = document.getElementById('setJudgeScale'); if (jScEl) jScEl.value = String(jSc);
+    const jScVal = document.getElementById('setJudgeScaleVal'); if (jScVal) jScVal.textContent = `${jSc}%`;
+    const qjVal = document.getElementById('quickJudgeScaleVal'); if (qjVal) qjVal.textContent = `${jSc}%`;
     const swUs = document.getElementById('swUiSfx'); if (swUs) swUs.classList.toggle('on', settings.uiSfx !== false);
     const hpNames = { auto: '跟随皮肤', modern: '清脆现代', arcade: '街机硬派', taiko: '和风太鼓', pro: '极简竞技' };
     const hpCur = hpNames[settings.hitsoundPack] ? settings.hitsoundPack : 'auto';
@@ -34857,7 +35271,7 @@
 
       const manifest = {
         format: 'pulse_song_pack_v1',
-        version: '0.9.70',
+        version: '0.9.72',
         exportedAt: Date.now(),
         pack: pk,
         songs: packSongs,
@@ -35345,7 +35759,11 @@
     if (loadingRunning) return;
     const song = getSelectedSong(), mode = settings.mode, diff = settings.diff;
     if (!song) return;
-    const chart = getChart(song, mode, diff);
+    let chart = getChart(song, mode, diff);
+    if (!chart.length && song.id === 'azure_pulse' && typeof loadBuiltInAzureCharts === 'function') {
+      await loadBuiltInAzureCharts();
+      chart = getChart(song, mode, diff);
+    }
     if (!chart.length) {
       audio.unlockFromGesture();
       audio.playUiToggle(false);
@@ -35415,13 +35833,20 @@
       ov.classList.add('shown', 'reveal');
     });
 
-    // 音频解码顺延到入场交叉淡入完全落稳后（380ms）再在后台启动，推镜全程主线程 0 抖动
-    let decoded = !!song.audioBuffer, skipped = false;
+    // 音频解码顺延到入场交叉淡入完全落稳后（260ms）再在后台启动，带 22s 硬超时保护彻底杜绝卡 99%
+    let decoded = !!song.audioBuffer, skipped = false, decodeErrMsg = '';
     const decodePromise = (song.audioBuffer
       ? Promise.resolve(song.audioBuffer)
-      : new Promise(r => setTimeout(r, 380)).then(() => ensureSongAudioBuffer(song))
+      : Promise.race([
+          new Promise(r => setTimeout(r, 260)).then(() => ensureSongAudioBuffer(song)),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('音频加载超时，请检查网络后重试')), 22000))
+        ])
     ).then(buf => { decoded = true; return buf; })
-     .catch(() => { decoded = true; return null; });
+     .catch((err) => {
+       decoded = true;
+       decodeErrMsg = (err && err.message) || song._lastAudioError || '音频加载失败';
+       return null;
+     });
 
     // Beat 2: 从容的加载准备时长（2250ms，550ms后轻触可跳过）
     const LOAD_DURATION_MS = 2250;
@@ -35467,6 +35892,7 @@
         ov.classList.remove('active', 'shown', 'reveal', 'fading');
         loadingRunning = false; loadingTargetSong = null; loadingTargetMode = null;
       }, 460);
+      showToast(`《${song.title}》${decodeErrMsg || song._lastAudioError || '音频加载失败，请重试'}`, true);
       return;
     }
 
@@ -35548,6 +35974,14 @@
     audio.playUiToggle(settings.showErrorBar);
     saveSettings(); syncUI();
   });
+  const setJudgeScaleValFn = (val) => {
+    settings.judgeScale = clamp(Math.round((Number(val) || 100) / 5) * 5, 60, 160);
+    saveSettings(); syncUI();
+  };
+  onEl('setJudgeScale', 'input', (e) => setJudgeScaleValFn(e.target.value));
+  onEl('btnResetJudgeScale', 'click', () => { audio.playUiToggle(false); setJudgeScaleValFn(100); });
+  onEl('btnQuickJScaleDec', 'click', () => { audio.playUiToggle(false); setJudgeScaleValFn((Number(settings.judgeScale) || 100) - 10); });
+  onEl('btnQuickJScaleInc', 'click', () => { audio.playUiToggle(true); setJudgeScaleValFn((Number(settings.judgeScale) || 100) + 10); });
   onEl('swUiSfx', 'click', () => {
     settings.uiSfx = !(settings.uiSfx !== false);
     if (settings.uiSfx) audio.playUiToggle(true);
@@ -36157,8 +36591,10 @@
               const rec = await PulseStorage.loadAudioBlob(s.audioId);
               if (rec && rec.arrayBuffer) buf = await audio.decodeAudioDataSafe(rec.arrayBuffer);
             } else if (s.embeddedMp3Url) {
-              const res = await fetch(s.embeddedMp3Url);
-              if (res.ok) buf = await audio.decodeAudioDataSafe(await res.arrayBuffer());
+              const ab = await fetchWithTimeoutRetry(s.embeddedMp3Url, {
+                timeoutMs: 11000, retries: 2, responseType: 'arrayBuffer', minBytes: 4096, expectBinary: true
+              });
+              buf = await audio.decodeAudioDataSafe(ab);
             } else if (s.embeddedMp3B64) {
               const bin = atob(s.embeddedMp3B64);
               const bytes = new Uint8Array(bin.length);
@@ -36524,7 +36960,7 @@
 
     const manifest = {
       format: 'pulse_full_backup_v1',
-      version: '0.9.70',
+      version: '0.9.72',
       exportedAt: Date.now(),
       volumeInfo: volumeInfo || null,
       settings: includeCoreArchive ? settings : null,
@@ -39651,6 +40087,7 @@
       }
       settings.volSfx = clamp(Number(settings.volSfx ?? 1.35), 0, 2.0);
       settings.volUiSfx = clamp(Number(settings.volUiSfx ?? 1.3), 0, 2.0);
+      settings.judgeScale = clamp(Math.round((Number(settings.judgeScale) || 100) / 5) * 5, 60, 160);
       if (migrateSpeedScaleIfNeeded(settings, savedSet)) {
         saveSettings();
       }
@@ -39773,13 +40210,9 @@
   }
 
   (async () => {
+    // v0.9.71 零阻塞首屏启动：画布主循环、曲绘预载与基础交互立即就绪，不等待网络或 IndexedDB
     resizeMain();
-    await loadBuiltInAzureCharts();
-    await restoreAllPersistedData();
-    // 立刻预载内置主打曲《Azure Pulse》高清曲绘（零闪烁）+ 当前选中曲高清曲绘
     if (BUILTIN_AZURE_COVER_DATAURL) primeCoverCache(BUILTIN_AZURE_COVER_ID, BUILTIN_AZURE_COVER_DATAURL, true);
-    const initSel = getSelectedSong();
-    if (initSel && initSel.coverId) getLoadedCoverImg(initSel, false);
     initLandscapeSongWheel();
     initRotatedModalScroller();
     bindSongManagerEvents();
@@ -39787,18 +40220,32 @@
     try { syncPlayfieldOrientation(); } catch (e) { console.error('orient boot err:', e); }
     try { renderSongList(); } catch (e) { console.error('list boot err:', e); }
     try { updateInspector(); } catch (e) { console.error('inspector boot err:', e); }
-    if (settings.previewEnabled) pendingPreviewSongId = getSelectedSong().id;
     titleBgm.syncUI();
+    requestAnimationFrame(mainLoop);
+
+    // 并发拉取内置谱面与恢复持久化存档（各自独立超时防锁死），不阻塞首屏
+    await Promise.allSettled([
+      loadBuiltInAzureCharts(),
+      restoreAllPersistedData().catch((e) => { console.error('restore boot err:', e); })
+    ]);
+    const initSel = getSelectedSong();
+    if (initSel && initSel.coverId) getLoadedCoverImg(initSel, false);
+    try { syncUI(); } catch (e) { console.error('syncUI post-boot err:', e); }
+    try { syncPlayfieldOrientation(); } catch (e) { console.error('orient post-boot err:', e); }
+    try { renderSongList(); } catch (e) { console.error('list post-boot err:', e); }
+    try { updateInspector(); } catch (e) { console.error('inspector post-boot err:', e); }
+    if (settings.previewEnabled && initSel) pendingPreviewSongId = initSel.id;
     if (game.phase === 'TITLE') titleBgm.start(950);
     setTimeout(() => { preloadPulseSfxRawInt16(); }, 250);
-    requestAnimationFrame(mainLoop);
   })();
 })();
 </script>
 <script>
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      navigator.serviceWorker.register('./sw.js', { scope: './' })
+        .then((reg) => { try { reg.update(); } catch (_) {} })
+        .catch(() => {});
     });
   }
 </script>
