@@ -1,8 +1,8 @@
-// PULSE PWA Service Worker v0.9.75
+// PULSE PWA Service Worker v0.9.76
 // 双缓存隔离架构：
 // 1. SHELL_CACHE（随版本升级刷新）：仅存 index.html / manifest.json，采用有缓存即秒开 + 后台静默更新 (Stale-While-Revalidate)
 // 2. MEDIA_CACHE（跨版本永久保留）：永久缓存 assets/*、libs/*、图标，升级版本绝不清空重下
-const SHELL_CACHE = 'pulse-shell-v0.9.75';
+const SHELL_CACHE = 'pulse-shell-v0.9.76';
 const MEDIA_CACHE = 'pulse-media-v1';
 const KEEP_CACHES = [SHELL_CACHE, MEDIA_CACHE];
 
