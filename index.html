@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PULSE">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#060911">
@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='55%25' stop-color='%23e0f2fe'/%3E%3Cstop offset='100%25' stop-color='%23fde047'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='%23060a14'/%3E%3Cpath d='M32 6L54 24L45.5 27.2L32 15.6L15.2 29.8L9 32.2Z' fill='url(%23g)'/%3E%3Cpath d='M32 58L10 40L18.5 36.8L32 48.4L48.8 34.2L55 31.8Z' fill='url(%23g)' opacity='0.88'/%3E%3Cpath d='M6 40.5L58 21.5L54.8 25.4L9.2 42.4Z' fill='url(%23b)'/%3E%3Cpolygon points='32,24 40,32 32,40 24,32' fill='url(%23b)'/%3E%3C/svg%3E">
-<title>PULSE 律动终端 v0.9.69 — 五模式音游与写谱工坊</title>
+<title>PULSE 律动终端 v0.9.70 — 五模式音游与写谱工坊</title>
 <style>
   /* ==================== 1. 主题变量与基础重置 ==================== */
   :root {
@@ -9749,6 +9749,420 @@
     }
   }
 
+  /* ==================== 31. v0.9.70 iPad/大屏全主题横版重构 + 透明状态栏避让 + 隐藏层防假死 ==================== */
+  #gameCanvas {
+    touch-action: none !important;
+    -webkit-touch-callout: none !important;
+    -webkit-user-select: none !important;
+    user-select: none !important;
+  }
+
+  /* 非激活浮层强制 visibility:hidden，彻底杜绝 iOS/iPadOS WebKit 隐藏滚动层导致画布多点触控短暂假死 */
+  .overlay:not(#titleOverlay):not(#loadingOverlay) {
+    visibility: hidden;
+    transition: opacity 0.24s var(--ease-spring), visibility 0s linear 0.24s;
+  }
+  .overlay:not(#titleOverlay):not(#loadingOverlay).active {
+    visibility: visible;
+    transition: opacity 0.24s var(--ease-spring), visibility 0s linear 0s;
+  }
+
+  /* 透明状态栏 (black-translucent) 顶部/底部安全区避让（iPhone 横屏 safe-area-top=0 无影响；iPad PWA 自动避让状态栏与底部横条） */
+  html[data-menuland="1"]:not([data-menurot="1"]) #menuOverlay {
+    padding: max(10px, calc(env(safe-area-inset-top) + 6px)) max(12px, env(safe-area-inset-right)) max(10px, calc(env(safe-area-inset-bottom) + 6px)) max(12px, env(safe-area-inset-left)) !important;
+  }
+  html[data-menuland="1"]:not([data-menurot="1"])[data-uistyle="arcade"] #menuOverlay {
+    padding-top: max(10px, calc(env(safe-area-inset-top) + 6px)) !important;
+    padding-bottom: max(10px, calc(env(safe-area-inset-bottom) + 6px)) !important;
+  }
+  #hud.hud-landscape[data-playrot="0"] .hud-top-wrap {
+    padding-top: env(safe-area-inset-top) !important;
+  }
+  #hud.hud-connected.hud-landscape[data-playrot="0"] .hud-top-wrap::before {
+    content: "";
+    position: absolute; top: 0; left: 0; right: 0;
+    height: env(safe-area-inset-top);
+    background: var(--hud-bg);
+    pointer-events: none;
+  }
+
+  /* ---------- iPad 与大屏横版高定比例尺 (data-menuland="1" data-landsize="lg") ---------- */
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay {
+    padding: max(14px, calc(env(safe-area-inset-top) + 10px)) max(20px, env(safe-area-inset-right)) max(16px, calc(env(safe-area-inset-bottom) + 10px)) max(20px, env(safe-area-inset-left)) !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .hub-shell {
+    max-width: 1440px;
+    gap: 10px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .hub-grid,
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .hub-grid,
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="arcade"] #menuOverlay .hub-grid,
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="poster"] #menuOverlay .hub-grid {
+    grid-template-columns: minmax(290px, 0.33fr) minmax(0, 0.67fr) !important;
+    gap: 16px !important;
+    padding: 0 4px 4px 0 !important;
+  }
+
+  /* 左栏曲目目录：iPad 大屏舒适字号、曲绘与间距 */
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .track-column {
+    padding: 12px 12px 10px !important;
+    gap: 9px !important;
+    border-radius: 18px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .pack-capsule-btn {
+    height: 38px !important;
+    padding: 0 12px 0 11px !important;
+    border-radius: 11px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .pack-cap-dot {
+    width: 3.5px; height: 16px;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .pack-cap-name {
+    font-size: 13.5px;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .pack-cap-cnt {
+    font-size: 11.5px;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .track-tool-rail {
+    height: 34px !important;
+    border-radius: 10px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .track-tool-rail .song-search-ico {
+    left: 10px; width: 13px; height: 13px;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .track-tool-rail .song-search-input {
+    font-size: 12px !important;
+    padding: 0 24px 0 29px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .track-tool-rail .ttr-btn {
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .song-list {
+    gap: 12px !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .song-card {
+    padding: 10px 12px !important;
+    gap: 11px !important;
+    min-height: 62px !important;
+    border-radius: 12px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .song-card .card-art {
+    width: 46px !important;
+    height: 46px !important;
+    border-radius: 9px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .song-card .card-title {
+    font-size: 14px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .song-card.selected .card-title {
+    font-size: 14.5px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .song-card .card-meta {
+    font-size: 11px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .card-fav-btn {
+    width: 28px !important; height: 28px !important;
+  }
+
+  /* 右栏公共控制台：模式栏、难度栏、参数胶囊与 PLAY 行放大到桌面/平板级触控手感 */
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .inspector-panel {
+    padding: 16px 20px 18px !important;
+    gap: 11px 14px !important;
+    border-radius: 20px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .console-switch-deck {
+    gap: 9px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .mode-tabs-3,
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .mode-tabs-3.mode-tabs-5 {
+    padding: 4px !important;
+    gap: 6px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .mode-tabs-3 .mode-tab,
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .mode-tabs-3.mode-tabs-5 .mode-tab {
+    padding: 9px 6px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .mode-tabs-3 .mt-num,
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .mode-tabs-3.mode-tabs-5 .mt-num {
+    font-size: 15px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .mode-tabs-3 .mt-unit,
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .mode-tabs-3.mode-tabs-5 .mt-unit {
+    font-size: 10.5px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .diff-tabs {
+    padding: 4px !important;
+    gap: 8px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .diff-tab {
+    padding: 9px 10px !important;
+    gap: 8px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .diff-tab-name {
+    font-size: 13.5px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .diff-tab-lv {
+    font-size: 12px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay #btnToggleQuickParams {
+    grid-column: 1 / 7 !important;
+    padding: 10px 15px !important;
+    font-size: 12.5px !important;
+    gap: 8px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .action-pair {
+    grid-column: 7 / -1 !important;
+    gap: 9px !important;
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.88fr) 48px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .start-btn {
+    padding: 12px 18px !important;
+    font-size: 16px !important;
+    letter-spacing: 0.22em !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay #btnEditSelected {
+    padding: 10px 12px !important;
+    font-size: 13px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .listen-action-btn {
+    width: 48px !important; min-width: 48px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay .listen-action-btn svg {
+    width: 19px !important; height: 19px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay #hubTopActions.in-header-slot .hub-sys-bar {
+    height: 30px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay #hubTopActions.in-header-slot .hub-sys-btn {
+    padding: 0 11px !important;
+    font-size: 12px !important;
+    gap: 5px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay #hubTopActions.in-header-slot .hub-sys-btn svg {
+    width: 14px !important; height: 14px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay #quickControlsDrawer {
+    bottom: 66px !important;
+    left: 16px !important; right: 16px !important;
+    padding: 13px 16px 14px !important;
+    gap: 10px !important;
+    max-height: calc(100% - 96px) !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay #quickControlsDrawer .qc-tab-btn {
+    height: 28px; padding: 0 13px; font-size: 12px;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay #quickControlsDrawer .chip-btn {
+    padding: 6px 5px; font-size: 11.5px;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay #quickControlsDrawer .spd-step-btn {
+    width: 36px; height: 32px; font-size: 17px;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay #quickControlsDrawer .orient-btn {
+    height: 32px !important; font-size: 12px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"] #menuOverlay #quickControlsDrawer .qc-toggles-3 .mini-toggle {
+    padding: 8px 10px; font-size: 12px;
+  }
+
+  /* --- 主题 1：全屏画报 (poster) iPad 巨幅出血电影海报 --- */
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="poster"] #menuOverlay .poster-main-fade {
+    background: linear-gradient(180deg,
+      rgba(5, 7, 12, 0.26) 0%,
+      rgba(5, 7, 12, 0.00) 20%,
+      rgba(5, 7, 12, 0.08) 50%,
+      rgba(5, 7, 12, 0.78) 72%,
+      rgba(5, 7, 12, 0.96) 100%) !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="poster"] #menuOverlay .poster-index-badge {
+    top: 16px !important; left: 18px !important;
+    height: 34px !important;
+    padding: 0 13px !important;
+    font-size: 12px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="poster"] #menuOverlay .hero-record-strip {
+    height: 34px !important; min-height: 34px !important;
+    padding: 0 6px 0 15px !important;
+    gap: 10px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="poster"] #menuOverlay .hrs-score {
+    font-size: 14px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="poster"] #menuOverlay .hrs-grade {
+    font-size: 12px !important; padding: 2px 9px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="poster"] #menuOverlay #btnInspFav {
+    width: 28px !important; height: 28px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="poster"] #menuOverlay .poster-watermark {
+    top: -32px !important;
+    font-size: 52px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="poster"] #menuOverlay .poster-title-main {
+    font-size: clamp(24px, 3vw, 36px);
+    letter-spacing: 0.05em;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="poster"] #menuOverlay .poster-subtitle-line {
+    margin-top: 5px !important;
+    font-size: 12px !important;
+    letter-spacing: 0.14em !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="poster"] #menuOverlay .poster-metrics-hairline {
+    padding: 8px 0 !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="poster"] #menuOverlay .pmh-v {
+    font-size: 17px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="poster"] #menuOverlay .pmh-k {
+    font-size: 10px !important;
+  }
+
+  /* --- 主题 2：重装机甲 (arcade) iPad 宽幅驾驶舱 --- */
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="arcade"] #menuOverlay .track-column,
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="arcade"] #menuOverlay .inspector-panel {
+    border-radius: 6px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="arcade"] #menuOverlay .mecha-stage-wrap {
+    gap: 10px 14px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="arcade"] #menuOverlay .mecha-top-strip {
+    padding: 6px 12px !important;
+    font-size: 11.5px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="arcade"] #menuOverlay .mecha-lcd-console {
+    padding: 14px 16px !important;
+    gap: 12px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="arcade"] #menuOverlay .mecha-lcd-artist {
+    font-size: 12px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="arcade"] #menuOverlay .mecha-lcd-k {
+    font-size: 10px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="arcade"] #menuOverlay .mecha-lcd-v {
+    font-size: 15px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="arcade"] #menuOverlay .mecha-main-bezel {
+    width: clamp(230px, 38vh, 330px) !important;
+    max-width: clamp(230px, 38vh, 330px) !important;
+    padding: 12px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="arcade"] #menuOverlay .mode-tabs-3 .mode-tab,
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="arcade"] #menuOverlay .diff-tab {
+    padding: 8px 4px 14px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="arcade"] #menuOverlay .action-pair {
+    grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.38fr) 48px !important;
+  }
+
+  /* --- 主题 3：撞色扁平 (editorial) iPad 潮流杂志分镜 --- */
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="editorial"] #menuOverlay .track-column,
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="editorial"] #menuOverlay .inspector-panel {
+    border-radius: 5px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="editorial"] #menuOverlay .editorial-stage-wrap {
+    gap: 10px 14px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="editorial"] #menuOverlay .ed-top-bar {
+    padding-bottom: 8px !important;
+    min-height: 36px;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="editorial"] #menuOverlay .ed-issue-tag,
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="editorial"] #menuOverlay .ed-mode-stamp {
+    font-size: 12px !important;
+    padding: 4px 10px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="editorial"] #menuOverlay .ed-art-frame {
+    width: clamp(220px, 37vh, 320px) !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="editorial"] #menuOverlay .ed-title-cell {
+    padding: 14px 16px !important;
+    gap: 6px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="editorial"] #menuOverlay .ed-artist-line {
+    font-size: 13px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="editorial"] #menuOverlay .ed-m-k {
+    font-size: 10.5px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="editorial"] #menuOverlay .ed-m-v {
+    font-size: 18px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="editorial"] #menuOverlay .song-card {
+    border-radius: 0 !important;
+    padding: 10px 12px !important;
+  }
+
+  /* --- 主题 4：水墨江湖 (ink) iPad 宣纸画轴大舞台 --- */
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .ink-stage-wrap {
+    gap: 10px 18px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .ink-top-bar {
+    padding-bottom: 8px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .ink-track-idx {
+    font-size: 13px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay #btnInkFav {
+    width: 30px !important; height: 30px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .ink-brush-hero {
+    width: clamp(236px, 40vh, 340px) !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .ink-artist-line {
+    font-size: 13px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .ink-stat-k {
+    font-size: 10.5px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .ink-stat-v {
+    font-size: 16px !important;
+  }
+  html[data-menuland="1"][data-landsize="lg"][data-uistyle="ink"] #menuOverlay .song-card {
+    border-radius: 0 !important;
+  }
+
+  /* --- iPad 大屏下的结算页 / 听歌页 / 曲包画廊 / 弹窗比例还原 --- */
+  html[data-menuland="1"][data-landsize="lg"] .res-stage {
+    grid-template-columns: minmax(250px, 0.84fr) minmax(0, 1.32fr);
+    gap: 22px;
+  }
+  html[data-menuland="1"][data-landsize="lg"] .res-left-col { gap: 12px; }
+  html[data-menuland="1"][data-landsize="lg"] .res-jacket-wrap { width: min(280px, 42vh); border-radius: 18px; }
+  html[data-menuland="1"][data-landsize="lg"] .res-rank-stamp { font-size: 64px; right: 12px; bottom: 8px; }
+  html[data-menuland="1"][data-landsize="lg"] .res-song-title { font-size: 22px; }
+  html[data-menuland="1"][data-landsize="lg"] .res-song-sub { font-size: 12px; margin-top: 5px; }
+  html[data-menuland="1"][data-landsize="lg"] .res-right-col { padding: 18px 20px; gap: 12px; }
+  html[data-menuland="1"][data-landsize="lg"] .res-score-hero { padding-bottom: 10px; }
+  html[data-menuland="1"][data-landsize="lg"] .res-score-num { font-size: 42px; }
+  html[data-menuland="1"][data-landsize="lg"] .res-metric-card { padding: 8px 10px; }
+  html[data-menuland="1"][data-landsize="lg"] .res-metric-card .stat-v { font-size: 15px; }
+  html[data-menuland="1"][data-landsize="lg"] #resErrCanvas { height: 78px; }
+  html[data-menuland="1"][data-landsize="lg"] .res-judge-4 .judge-box { padding: 7px 5px; }
+  html[data-menuland="1"][data-landsize="lg"] .res-judge-4 .jv { font-size: 16px; }
+  html[data-menuland="1"][data-landsize="lg"] .res-actions-row .btn { padding: 11px 10px; font-size: 13px; }
+
+  html[data-menuland="1"][data-landsize="lg"] .listen-art-frame { width: min(300px, 44vh); border-radius: 20px; }
+  html[data-menuland="1"][data-landsize="lg"] .listen-title { font-size: clamp(22px, 3vw, 32px); }
+  html[data-menuland="1"][data-landsize="lg"] .listen-deck { padding: 14px 18px 16px; gap: 12px; }
+  html[data-menuland="1"][data-landsize="lg"] .listen-play-btn { width: 54px; height: 54px; }
+
+  html[data-menuland="1"][data-landsize="lg"] .pack-glass-btn { height: 34px; padding: 0 13px; font-size: 12px; }
+  html[data-menuland="1"][data-landsize="lg"] .pack-sys-pill { height: 28px; padding: 0 11px; font-size: 11.5px; }
+  html[data-menuland="1"][data-landsize="lg"] .pack-poster-card { height: min(86%, 430px); aspect-ratio: 3 / 4; border-radius: 18px; }
+  html[data-menuland="1"][data-landsize="lg"] .pack-poster-title { font-size: 22px; }
+  html[data-menuland="1"][data-landsize="lg"] .pack-poster-sub { font-size: 11px; }
+  html[data-menuland="1"][data-landsize="lg"] .pack-poster-stats { font-size: 10px; }
+  html[data-menuland="1"][data-landsize="lg"] .pack-picker-list { max-height: 260px; }
+
+  html[data-menuland="1"][data-landsize="lg"] .overlay:not(#menuOverlay) .modal { padding: 0 18px 18px !important; gap: 13px; }
+  html[data-menuland="1"][data-landsize="lg"] .overlay:not(#menuOverlay) .modal > .modal-header:first-child { margin: 0 -18px 2px; padding: 14px 18px 11px; }
+  html[data-menuland="1"][data-landsize="lg"] .settings-tab { padding: 8px 6px; font-size: 12px; }
+  html[data-menuland="1"][data-landsize="lg"] .title-wordmark { width: min(56vw, 540px); }
+  html[data-menuland="1"][data-landsize="lg"] .title-enter-text { font-size: 13px; letter-spacing: 0.42em; text-indent: 0.42em; }
+
 </style>
 </head>
 <body>
@@ -11296,7 +11710,7 @@
         </div>
       </div>
 
-      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.69 · GitHub Pages 瘦身部署版（导入歌曲可选自动生成谱面或空谱 + 内置媒体与 lamejs 独立按需加载）</div>
+      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.70 · GitHub Pages 瘦身部署版（iPad 全屏画报重制 + 原生多点触控防漏键 + 独立媒体按需加载）</div>
     </div>
   </div>
 
@@ -18057,8 +18471,8 @@
 
   function isTouchDevice() {
     try {
-      return (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
-        (('ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0) && Math.min(window.innerWidth, window.innerHeight) <= 1024);
+      return (window.matchMedia && (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(any-pointer: coarse)').matches)) ||
+        (('ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0) && Math.min(window.innerWidth, window.innerHeight) <= 1400);
     } catch (_) { return false; }
   }
 
@@ -18112,8 +18526,12 @@
 
   function isMobileLandscapeMenu() {
     if (studio.active || (game.phase !== 'TITLE' && game.phase !== 'MENU' && game.phase !== 'LISTEN' && game.phase !== 'RESULT' && game.phase !== 'RESULTS')) return false;
-    const physMobileLand = (W > H && H <= 560 && Math.max(W, H) <= 1080);
-    return physMobileLand || isLandscapeMenuRotated();
+    const physLand = (W > H && W >= 620);
+    return physLand || isLandscapeMenuRotated();
+  }
+
+  function isLargeLandscapeMenu() {
+    return isMobileLandscapeMenu() && !isLandscapeMenuRotated() && H >= 580 && W >= 860;
   }
 
   function getPlayfieldMetrics() {
@@ -18327,7 +18745,9 @@
   function syncPlayfieldOrientation() {
     const { ls4k, rotated, menuRot } = getPlayfieldMetrics();
     const menuLand = isMobileLandscapeMenu();
+    const menuLandLg = isLargeLandscapeMenu();
     document.documentElement.setAttribute('data-menuland', menuLand ? '1' : '0');
+    document.documentElement.setAttribute('data-landsize', menuLandLg ? 'lg' : 'sm');
     document.documentElement.setAttribute('data-menurot', menuRot ? '1' : '0');
     document.documentElement.setAttribute('data-menurot-dir', settings.landscapeFlip ? 'ccw' : 'cw');
     syncHubTopActionsSlot();
@@ -18452,7 +18872,7 @@
       hud.style.transformOrigin = '';
       hud.style.transform = '';
       if (pauseOv) {
-        const useLandPause = ls4k || (W > H && H <= 560);
+        const useLandPause = (W > H && H <= 560);
         pauseOv.classList.toggle('pause-land', useLandPause);
         pauseOv.classList.remove('pause-rot');
         pauseOv.style.width = '';
@@ -25858,7 +26278,9 @@
     const cols = getLaneCount(game.mode);
     const isRm = isRmarkSkin(getActiveSkinId(game.mode));
     const g = getFallingGeom(pw, ph, cols, ls4k, isRm);
-    const sampleY = clamp(pt.y, g.judgeY, g.recBotY);
+    // v0.9.70: 放宽纵向透视采样下限，iPad / 大屏习惯在判定线偏上方击打时精确贴合视觉梯形轨宽
+    const sampleMinY = g.topY + (g.judgeY - g.topY) * 0.35;
+    const sampleY = clamp(pt.y, sampleMinY, g.recBotY);
     const spanW = Math.max(1, g.widthAtY(sampleY));
     const norm = ((pt.x - (pw - spanW) / 2) / spanW) * cols;
     const lane = clamp(Math.floor(norm), 0, cols - 1);
@@ -25866,38 +26288,41 @@
     return { lane, contLane, pt };
   }
 
-  window.addEventListener('pointerdown', (e) => {
-    if (e.target && e.target.closest && e.target.closest('[data-ui="true"]')) return;
+  function handlePlayPointerStart(pid, clientX, clientY) {
     if (game.phase !== 'PLAYING') return;
-    e.preventDefault();
+    if (activePointers.has(pid)) handlePlayPointerEnd(pid);
     if (game.mode === '1k') {
-      activePointers.set(e.pointerId, { lane: 0, contLane: 0 }); game.singlePressCount++; triggerDown(0, 'ptr:' + e.pointerId);
+      activePointers.set(pid, { lane: 0, contLane: 0 });
+      game.singlePressCount++;
+      triggerDown(0, 'ptr:' + pid);
     } else if (game.mode === '2k') {
       const _m = getPlayfieldMetrics(), _g = getFallingGeom(_m.pw, _m.ph, 2, _m.ls4k, isRmarkSkin(getActiveSkinId('2k')));
-      const _pt = screenToPlayfield(e.clientX, e.clientY);
-      const _sY = clamp(_pt.y, _g.judgeY, _g.recBotY);
+      const _pt = screenToPlayfield(clientX, clientY);
+      const _minY = _g.topY + (_g.judgeY - _g.topY) * 0.35;
+      const _sY = clamp(_pt.y, _minY, _g.recBotY);
       const _spanW = Math.max(1, _g.widthAtY(_sY));
       const lane = clamp(Math.floor((_pt.x - (_m.pw - _spanW) * 0.5) / _spanW * 2), 0, 1);
-      activePointers.set(e.pointerId, { lane, contLane: lane }); syncLanePressedFromInputs(); triggerDown(lane, 'ptr:' + e.pointerId, lane);
-    } else {
-      const { lane, contLane, pt } = get4kPointerLane(e.clientX, e.clientY);
-      const ptrObj = { lane, contLane, startX: pt.x, startLane: lane, lastX: pt.x, swipeDx: 0, lastTapAt: 0, lastFlickAt: 0 };
-      activePointers.set(e.pointerId, ptrObj);
+      activePointers.set(pid, { lane, contLane: lane });
       syncLanePressedFromInputs();
-      const hitKind = triggerDown(lane, 'ptr:' + e.pointerId, contLane);
+      triggerDown(lane, 'ptr:' + pid, lane);
+    } else {
+      const { lane, contLane, pt } = get4kPointerLane(clientX, clientY);
+      const ptrObj = { lane, contLane, startX: pt.x, startLane: lane, lastX: pt.x, swipeDx: 0, lastTapAt: 0, lastFlickAt: 0 };
+      activePointers.set(pid, ptrObj);
+      syncLanePressedFromInputs();
+      const hitKind = triggerDown(lane, 'ptr:' + pid, contLane);
       if (hitKind === 'tap' || hitKind === 'hold') {
         ptrObj.lastTapAt = performance.now();
       } else if (hitKind === 'flick') {
         ptrObj.lastFlickAt = performance.now();
       }
     }
-  }, { passive: false });
+  }
 
-  window.addEventListener('pointermove', (e) => {
-    if (game.phase !== 'PLAYING' || !isMultiKeyMode(game.mode) || !activePointers.has(e.pointerId)) return;
-    e.preventDefault();
-    const st = activePointers.get(e.pointerId);
-    const { lane, contLane, pt } = get4kPointerLane(e.clientX, e.clientY);
+  function handlePlayPointerMove(pid, clientX, clientY) {
+    if (game.phase !== 'PLAYING' || !isMultiKeyMode(game.mode) || !activePointers.has(pid)) return;
+    const st = activePointers.get(pid);
+    const { lane, contLane, pt } = get4kPointerLane(clientX, clientY);
     const stepDx = pt.x - st.lastX;
     // 反向滑动时立刻清空累计位移，确保来回滑键瞬间响应不卡顿
     if (stepDx !== 0 && st.swipeDx !== 0 && Math.sign(stepDx) !== Math.sign(st.swipeDx)) {
@@ -25919,13 +26344,95 @@
     }
     st.lane = lane; st.contLane = contLane; st.lastX = pt.x;
     syncLanePressedFromInputs();
+  }
+
+  function handlePlayPointerEnd(pid) {
+    if (!activePointers.has(pid)) return;
+    const st = activePointers.get(pid);
+    activePointers.delete(pid);
+    if (game.mode === '1k') {
+      game.singlePressCount = Math.max(0, game.singlePressCount - 1);
+      triggerUp(0, 'ptr:' + pid);
+    } else {
+      syncLanePressedFromInputs();
+      triggerUp(st.lane, 'ptr:' + pid);
+    }
+  }
+
+  // v0.9.70: 原生多点 TouchEvent 引擎（解决 iPadOS / iOS WebKit 多指连打、双押/三押被系统手势吞点或 pointercancel 断触问题）
+  const USE_NATIVE_TOUCH_GAMEPLAY = ('ontouchstart' in window);
+  if (USE_NATIVE_TOUCH_GAMEPLAY) {
+    const isUiTouchTarget = (t) => !!(t && t.target && t.target.closest && t.target.closest('[data-ui="true"]'));
+    window.addEventListener('touchstart', (e) => {
+      if (game.phase !== 'PLAYING') return;
+      let handled = false;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (isUiTouchTarget(t)) continue;
+        handled = true;
+        handlePlayPointerStart('t_' + t.identifier, t.clientX, t.clientY);
+      }
+      if (handled && e.cancelable) e.preventDefault();
+    }, { passive: false });
+
+    window.addEventListener('touchmove', (e) => {
+      if (game.phase !== 'PLAYING') return;
+      let handled = false;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        const pid = 't_' + t.identifier;
+        if (!activePointers.has(pid)) continue;
+        handled = true;
+        handlePlayPointerMove(pid, t.clientX, t.clientY);
+      }
+      if (handled && e.cancelable) e.preventDefault();
+    }, { passive: false });
+
+    const onNativeTouchEnd = (e) => {
+      let handled = false;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        const pid = 't_' + t.identifier;
+        if (activePointers.has(pid)) {
+          handled = true;
+          handlePlayPointerEnd(pid);
+        }
+      }
+      if (e.touches && e.touches.length === 0) {
+        const stale = [];
+        for (const k of activePointers.keys()) {
+          if (typeof k === 'string' && k.startsWith('t_')) stale.push(k);
+        }
+        for (const k of stale) handlePlayPointerEnd(k);
+      }
+      if (handled && game.phase === 'PLAYING' && e.cancelable) e.preventDefault();
+    };
+    window.addEventListener('touchend', onNativeTouchEnd, { passive: false });
+    window.addEventListener('touchcancel', onNativeTouchEnd, { passive: false });
+
+    const blockPlayGesture = (e) => { if (game.phase === 'PLAYING' && e.cancelable) e.preventDefault(); };
+    window.addEventListener('gesturestart', blockPlayGesture, { passive: false });
+    window.addEventListener('gesturechange', blockPlayGesture, { passive: false });
+  }
+
+  window.addEventListener('pointerdown', (e) => {
+    if (USE_NATIVE_TOUCH_GAMEPLAY && e.pointerType !== 'mouse') return;
+    if (e.target && e.target.closest && e.target.closest('[data-ui="true"]')) return;
+    if (game.phase !== 'PLAYING') return;
+    e.preventDefault();
+    handlePlayPointerStart(e.pointerId, e.clientX, e.clientY);
+  }, { passive: false });
+
+  window.addEventListener('pointermove', (e) => {
+    if (USE_NATIVE_TOUCH_GAMEPLAY && e.pointerType !== 'mouse') return;
+    if (game.phase !== 'PLAYING' || !isMultiKeyMode(game.mode) || !activePointers.has(e.pointerId)) return;
+    e.preventDefault();
+    handlePlayPointerMove(e.pointerId, e.clientX, e.clientY);
   }, { passive: false });
 
   function onPtrEnd(e) {
-    if (!activePointers.has(e.pointerId)) return;
-    const st = activePointers.get(e.pointerId); activePointers.delete(e.pointerId);
-    if (game.mode === '1k') { game.singlePressCount = Math.max(0, game.singlePressCount - 1); triggerUp(0, 'ptr:' + e.pointerId); }
-    else { syncLanePressedFromInputs(); triggerUp(st.lane, 'ptr:' + e.pointerId); }
+    if (USE_NATIVE_TOUCH_GAMEPLAY && e.pointerType !== 'mouse') return;
+    handlePlayPointerEnd(e.pointerId);
   }
   window.addEventListener('pointerup', onPtrEnd);
   window.addEventListener('pointercancel', onPtrEnd);
@@ -29769,7 +30276,7 @@
     audio.markBackgrounded();
     heldKeys.clear();
     activePointers.clear();
-    game.lanePressed = [false, false, false, false];
+    game.lanePressed = new Array(getLaneCount(game.mode)).fill(false);
     game.singlePressCount = 0;
 
     if (game.phase === 'PLAYING' || game.phase === 'COUNTDOWN') {
@@ -29799,7 +30306,7 @@
   window.addEventListener('focus', () => { if (document.visibilityState === 'visible') audio.onForeground(); });
   window.addEventListener('blur', () => {
     heldKeys.clear(); activePointers.clear();
-    game.lanePressed = [false, false, false, false]; game.singlePressCount = 0;
+    game.lanePressed = new Array(getLaneCount(game.mode)).fill(false); game.singlePressCount = 0;
   });
   window.addEventListener('beforeunload', flushAllSync);
 
@@ -30675,10 +31182,10 @@
     if (nameEl) {
       nameEl.textContent = meta.name;
       if (typeof applySmartTitleSize === 'function') {
-        const isLand = typeof isMobileLandscapeMenu === 'function' && isMobileLandscapeMenu();
-        applySmartTitleSize(nameEl, meta.name, isLand
+        const isLandSm = typeof isMobileLandscapeMenu === 'function' && isMobileLandscapeMenu() && !isLargeLandscapeMenu();
+        applySmartTitleSize(nameEl, meta.name, isLandSm
           ? { base: 11.5, min: 9.0, startAt: 11, perUnit: 0.28 }
-          : { base: 12.5, min: 9.8, startAt: 14, perUnit: 0.26 });
+          : { base: 13.5, min: 10.2, startAt: 14, perUnit: 0.26 });
       }
     }
     if (dotEl) {
@@ -31220,9 +31727,12 @@
         return;
       }
       if (vh > 40) {
-        const firstCard = list.querySelector('.song-card');
+        const cardsNow = list.querySelectorAll('.song-card');
+        const firstCard = cardsNow[0];
         const ch = (firstCard && firstCard.offsetHeight) ? firstCard.offsetHeight : 50;
-        const pad = Math.max(26, Math.round(vh * 0.5 - ch * 0.5));
+        const pad = (cardsNow.length <= 1 && isLargeLandscapeMenu())
+          ? 10
+          : Math.max(26, Math.round(vh * 0.5 - ch * 0.5));
         list.style.paddingTop = pad + 'px';
         list.style.paddingBottom = pad + 'px';
       }
@@ -31814,23 +32324,28 @@
   function refreshAllInspectorTitleSizes(song) {
     if (!song) return;
     const isLand = isMobileLandscapeMenu();
+    const isLandLg = isLargeLandscapeMenu();
     const isMobPort = !isLand && window.innerWidth <= 899;
     const t = song.title || '';
     applySmartTitleSize(document.getElementById('posterTitleMain'), t,
-      isLand ? { base: 20, min: 12.5, startAt: 11, perUnit: 0.58 }
-             : (isMobPort ? { base: 24, min: 14.5, startAt: 13, perUnit: 0.62 }
-                          : { base: 26, min: 15.5, startAt: 15, perUnit: 0.62 }));
+      isLandLg ? { base: 34, min: 18, startAt: 13, perUnit: 0.85 }
+               : (isLand ? { base: 20, min: 12.5, startAt: 11, perUnit: 0.58 }
+                         : (isMobPort ? { base: 24, min: 14.5, startAt: 13, perUnit: 0.62 }
+                                      : { base: 26, min: 15.5, startAt: 15, perUnit: 0.62 })));
     applySmartTitleSize(document.getElementById('mechaTitle'), t,
-      isLand ? { base: 16, min: 11.5, startAt: 12, perUnit: 0.38 }
-             : { base: 16, min: 12, startAt: 15, perUnit: 0.36 });
+      isLandLg ? { base: 23, min: 14.5, startAt: 13, perUnit: 0.52 }
+               : (isLand ? { base: 16, min: 11.5, startAt: 12, perUnit: 0.38 }
+                         : { base: 16, min: 12, startAt: 15, perUnit: 0.36 }));
     applySmartTitleSize(document.getElementById('inkTitleMain'), t,
-      isLand ? { base: 22, min: 14, startAt: 11, perUnit: 0.56 }
-             : (isMobPort ? { base: 22, min: 14.5, startAt: 14, perUnit: 0.52 }
-                          : { base: 28, min: 16, startAt: 16, perUnit: 0.62 }));
+      isLandLg ? { base: 30, min: 17, startAt: 13, perUnit: 0.72 }
+               : (isLand ? { base: 22, min: 14, startAt: 11, perUnit: 0.56 }
+                         : (isMobPort ? { base: 22, min: 14.5, startAt: 14, perUnit: 0.52 }
+                                      : { base: 28, min: 16, startAt: 16, perUnit: 0.62 })));
     applySmartTitleSize(document.getElementById('edTitleMain'), t,
-      isLand ? { base: 18.5, min: 12.5, startAt: 11, perUnit: 0.48 }
-             : (isMobPort ? { base: 19, min: 13.5, startAt: 13, perUnit: 0.48 }
-                          : { base: 22, min: 14.5, startAt: 15, perUnit: 0.52 }));
+      isLandLg ? { base: 26, min: 15.5, startAt: 13, perUnit: 0.64 }
+               : (isLand ? { base: 18.5, min: 12.5, startAt: 11, perUnit: 0.48 }
+                         : (isMobPort ? { base: 19, min: 13.5, startAt: 13, perUnit: 0.48 }
+                                      : { base: 22, min: 14.5, startAt: 15, perUnit: 0.52 })));
   }
 
   function syncInspectorFavButtons(song) {
@@ -32248,7 +32763,7 @@
     const is4kL = is56k || (settings.mode === '4k' && !!settings.landscape4k);
     const curSpd = settings.mode === '1k' ? settings.speed1k : (settings.mode === '2k' ? settings.speed2k : (is4kL ? settings.speed4kLand : settings.speed4k));
     const spdTxt = settings.mode === '1k' ? curSpd.toFixed(2) + 'x' : curSpd.toFixed(1) + 'x';
-    const compact = isMobileLandscapeMenu();
+    const compact = isMobileLandscapeMenu() && !isLargeLandscapeMenu();
     const hasMods = (settings.modRate && settings.modRate !== 1.0)
       || (settings.modMirror && settings.mode !== '1k')
       || settings.modSudden > 0
@@ -34342,7 +34857,7 @@
 
       const manifest = {
         format: 'pulse_song_pack_v1',
-        version: '0.9.69',
+        version: '0.9.70',
         exportedAt: Date.now(),
         pack: pk,
         songs: packSongs,
@@ -36009,7 +36524,7 @@
 
     const manifest = {
       format: 'pulse_full_backup_v1',
-      version: '0.9.69',
+      version: '0.9.70',
       exportedAt: Date.now(),
       volumeInfo: volumeInfo || null,
       settings: includeCoreArchive ? settings : null,
