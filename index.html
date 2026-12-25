@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='55%25' stop-color='%23e0f2fe'/%3E%3Cstop offset='100%25' stop-color='%23fde047'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='%23060a14'/%3E%3Cpath d='M32 6L54 24L45.5 27.2L32 15.6L15.2 29.8L9 32.2Z' fill='url(%23g)'/%3E%3Cpath d='M32 58L10 40L18.5 36.8L32 48.4L48.8 34.2L55 31.8Z' fill='url(%23g)' opacity='0.88'/%3E%3Cpath d='M6 40.5L58 21.5L54.8 25.4L9.2 42.4Z' fill='url(%23b)'/%3E%3Cpolygon points='32,24 40,32 32,40 24,32' fill='url(%23b)'/%3E%3C/svg%3E">
-<title>PULSE 律动终端 v0.9.73 — 五模式音游与写谱工坊</title>
+<title>PULSE 律动终端 v0.9.74 — 五模式音游与写谱工坊</title>
 <style>
 :root {
 --bg-0: #060911;
@@ -6960,7 +6960,40 @@ color: var(--text-main); outline: none; cursor: pointer; flex-shrink: 0;
 #hud[data-hudtheme="o2jamu"] .hud-bar {
 height: var(--o2-wing-h);
 align-items: center;
-background: linear-gradient(180deg, rgba(4, 9, 17, 0.56) 0%, rgba(4, 9, 17, 0.16) 72%, transparent 100%) !important;
+background: transparent !important;
+}
+#hud.hud-ipad-lg[data-hudtheme="o2jamu"] {
+--o2-wing-h: 54px;
+}
+#hud.hud-ipad-lg[data-hudtheme="o2jamu"][data-playrot="0"] .hud-top-wrap {
+padding-top: max(26px, calc(env(safe-area-inset-top) + 4px)) !important;
+background: transparent !important;
+}
+#hud.hud-ipad-lg[data-hudtheme="o2jamu"] .o2-bars-wing {
+padding: 0 14px 0 max(22px, var(--hud-safe-l)) !important;
+gap: 5px;
+}
+#hud.hud-ipad-lg[data-hudtheme="o2jamu"].o2-tex-ready .o2-pill-bar {
+width: 162px; height: 16px;
+}
+#hud.hud-ipad-lg[data-hudtheme="o2jamu"].o2-tex-ready .o2-pill-bar.cyan .o2-pill-fill,
+#hud.hud-ipad-lg[data-hudtheme="o2jamu"].o2-tex-ready .o2-pill-bar.red .o2-pill-fill {
+background-size: 162px 16px;
+}
+#hud.hud-ipad-lg[data-hudtheme="o2jamu"] .hud-score {
+font-size: 22px; letter-spacing: 0.09em;
+}
+#hud.hud-ipad-lg[data-hudtheme="o2jamu"] .hud-acc {
+font-size: 11px; margin-top: 2px;
+}
+#hud.hud-ipad-lg[data-hudtheme="o2jamu"] .hud-left {
+padding: 0 12px 0 14px !important;
+}
+#hud.hud-ipad-lg[data-hudtheme="o2jamu"] .hud-right-actions {
+padding: 0 max(22px, var(--hud-safe-r)) 0 2px !important;
+}
+#hud.hud-ipad-lg[data-hudtheme="o2jamu"].o2-tex-ready #btnPause {
+width: 34px; height: 34px; border-radius: 7px;
 }
 #hud[data-hudtheme="o2jamu"] .o2-bars-wing {
 box-sizing: border-box;
@@ -10702,6 +10735,11 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
           <button class="switch on" id="swErrorBar"></button>
         </div>
 
+        <div class="toggle-row">
+          <span>局内触控落点诊断光点 Touch Debug</span>
+          <button class="switch" id="swTouchDebug"></button>
+        </div>
+
         <div id="desktopKeybindsWrap" class="desktop-only-keybinds" style="display:flex; flex-direction:column; gap:8px;">
           <div class="ctrl-row">
             <div class="ctrl-label"><span>电脑键位自定义（点击键帽后按目标键）</span><span class="mono" id="keybindTabHint">4K · D F J K</span></div>
@@ -10745,7 +10783,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
         </div>
       </div>
 
-      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.73 · GitHub Pages 极速秒开部署版（修复进局崩溃 + 音效合成兜底 + 双缓存隔离 + 谱面内联直出 + 音频后台静默预热）</div>
+      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.74 · GitHub Pages 极速秒开部署版（iPad 垂直等宽分轨/最早音符优先/多指补漏 + 触控诊断光点 + O2无连线顶口精修 + 双缓存隔离）</div>
     </div>
   </div>
 
@@ -12055,7 +12093,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
     activeStyleId: 'builtin_balanced', blendStyleId: '', blendWeight: 0,
     skin4k: 'ui_poster', skin2k: 'ui_poster', skin1k: 'ui_poster', v095DefaultRefreshApplied: true,
     modMirror: false, modRate: 1.0, modSudden: 0, modHidden: 0, modAutoRetry: 'off',
-    uiSfx: true, hitsoundPack: 'auto', fastSlowMode: 'nonperf', showErrorBar: true, judgeScale: 100,
+    uiSfx: true, hitsoundPack: 'auto', fastSlowMode: 'nonperf', showErrorBar: true, touchDebug: false, judgeScale: 100,
     favorites: [], bgBreath: true, ambientTint: true, listenVisMode: 'bars', listenLoopMode: 'list',
     keys: ['KeyD', 'KeyF', 'KeyJ', 'KeyK'],
     keys2k: ['KeyF', 'KeyJ'],
@@ -18330,9 +18368,9 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
     const nowSong = getPlayJudgeTime();
     const jw = getJudgeWindows();
     const isTouchPtr = String(ownerId || '').startsWith('ptr:');
-    let target = null, bestAbs = Infinity;
+    let target = null, bestTime = Infinity, bestAbs = Infinity;
 
-    // 1. 优先精确命中本轨普通音符（先找非滑键，避免点按越过普通音符直接吞掉紧跟的滑键）
+    // 1. v0.9.74 严格遵循「时间最早未判定音符优先」：彻底根治高速纵连/交互段稍微按晚时误吞下一拍、导致前一拍漏掉且下一拍空挥的经典 Bug
     for (const n of game.notes) {
       if (n.judged || n.holding) continue;
       if (isTouchPtr && isMultiKeyMode(game.mode) && n.type === 'flick') continue;
@@ -18343,28 +18381,47 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
         } else if (n.lane !== lane) continue;
       }
       const abs = Math.abs(nowSong - n.time) / rate;
-      if (abs <= jw.good && abs < bestAbs) { bestAbs = abs; target = n; }
+      if (abs <= jw.good) {
+        if (n.time < bestTime - 0.004 || (Math.abs(n.time - bestTime) <= 0.004 && abs < bestAbs)) {
+          bestTime = n.time; bestAbs = abs; target = n;
+        }
+      }
     }
 
-    // v0.9.72 跨轨容错仅针对压在轨缝上的击打（<=0.56 且在紧密时间窗内），杜绝高速段误吞相邻轨下一拍
+    // 2. v0.9.74 主轨空挥时的轨缝补救（放宽至 <=0.72 轨宽 & 145ms 窗口，优先更早且更近的相邻轨音符，绝不抢占本轨音符）
     if (!target && isMultiKeyMode(game.mode) && contLane !== null) {
-      const adjWin = Math.min(jw.great, 0.095);
+      const adjWin = Math.min(jw.good, 0.145);
+      let bestDist = Infinity;
+      bestTime = Infinity; bestAbs = Infinity;
       for (const n of game.notes) {
         if (n.judged || n.holding || n.type === 'flick') continue;
-        if (Math.abs(contLane - n.lane) > 0.56) continue;
+        const laneDist = Math.abs(contLane - n.lane);
+        if (laneDist > 0.72) continue;
         const abs = Math.abs(nowSong - n.time) / rate;
-        if (abs <= adjWin && abs < bestAbs) { bestAbs = abs; target = n; }
+        if (abs <= adjWin) {
+          if (
+            n.time < bestTime - 0.012 ||
+            (Math.abs(n.time - bestTime) <= 0.012 && (laneDist < bestDist - 0.02 || (Math.abs(laneDist - bestDist) <= 0.02 && abs < bestAbs)))
+          ) {
+            bestTime = n.time; bestDist = laneDist; bestAbs = abs; target = n;
+          }
+        }
       }
     }
 
     if (!target && isTouchPtr && isMultiKeyMode(game.mode)) {
+      bestTime = Infinity; bestAbs = Infinity;
       for (const n of game.notes) {
         if (n.judged || n.holding || n.type !== 'flick') continue;
         const endL = Number.isInteger(n.endLane) ? n.endLane : n.lane;
         const minL = Math.min(n.lane, endL), maxL = Math.max(n.lane, endL);
         if (lane < minL || lane > maxL) continue;
         const diff = (nowSong - n.time) / rate, abs = Math.abs(diff);
-        if (diff >= -jw.perf && abs <= jw.great && abs < bestAbs) { bestAbs = abs; target = n; }
+        if (diff >= -jw.perf && abs <= jw.great) {
+          if (n.time < bestTime - 0.004 || (Math.abs(n.time - bestTime) <= 0.004 && abs < bestAbs)) {
+            bestTime = n.time; bestAbs = abs; target = n;
+          }
+        }
       }
     }
 
@@ -18509,7 +18566,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
     game.lanePressed = new Array(initCols).fill(false); game.singlePressCount = 0;
     game.laneHitFlash = Array.from({ length: initCols }, () => ({ t: 0, isGreen: false, big: false }));
     game.singleHitFlash = { t: 0, isGreen: false, big: false };
-    heldKeys.clear(); activePointers.clear();
+    heldKeys.clear(); activePointers.clear(); touchDebugRings.length = 0;
 
 
     const activeModTags = [];
@@ -22051,6 +22108,26 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
       }
     }
 
+    // v0.9.74 O2 皮肤轨道最顶端柔和淡入羽化（仅限轨道梯形内部，绝不画顶部横线，保持 O2 独特无连线通透顶口）
+    if (isO2JamU && !isRmark) {
+      const fadeH = Math.min(34, Math.max(16, (judgeY - topY) * 0.075));
+      const wFadeBot = widthAtY(topY + fadeH);
+      c.save();
+      c.beginPath();
+      c.moveTo(cx - topW * 0.5, topY);
+      c.lineTo(cx + topW * 0.5, topY);
+      c.lineTo(cx + wFadeBot * 0.5, topY + fadeH);
+      c.lineTo(cx - wFadeBot * 0.5, topY + fadeH);
+      c.closePath();
+      const topFadeG = c.createLinearGradient(0, topY, 0, topY + fadeH);
+      topFadeG.addColorStop(0, 'rgba(5, 9, 17, 0.78)');
+      topFadeG.addColorStop(0.52, 'rgba(5, 9, 17, 0.30)');
+      topFadeG.addColorStop(1, 'rgba(5, 9, 17, 0)');
+      c.fillStyle = topFadeG;
+      c.fill();
+      c.restore();
+    }
+
     // v0.8.0 SUDDEN+ 上遮挡 & HIDDEN+ 下遮挡幕布（严格沿 3D 透视斜边裁切，不遮挡判定线与按键区）
     if (coverOpts && ((coverOpts.sudden || 0) > 0 || (coverOpts.hidden || 0) > 0)) {
       let sPct = clamp(Number(coverOpts.sudden) || 0, 0, 65);
@@ -23014,6 +23091,49 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
         ctx.fillStyle = tk.color;
         ctx.fillRect(x - 1.1, barY - 5, 2.2, 13.5);
       }
+      ctx.restore();
+    }
+    if (settings.touchDebug && game.phase === 'PLAYING') {
+      const nowDbg = performance.now();
+      ctx.save();
+      // 1) 瞬时落点波纹（绿=命中音符，青=空点，带轨号 L1..L6）
+      for (let i = touchDebugRings.length - 1; i >= 0; i--) {
+        const rg = touchDebugRings[i];
+        const age = (nowDbg - rg.t) / 1000;
+        if (age > 0.42) { touchDebugRings.splice(i, 1); continue; }
+        const a = clamp(1 - age / 0.42, 0, 1);
+        const rad = 18 + age * 46;
+        ctx.globalAlpha = a * 0.92;
+        ctx.strokeStyle = rg.hit ? '#34d399' : '#38bdf8';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(rg.x, rg.y, rad, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = rg.hit ? '#a7f3d0' : '#e0f2fe';
+        ctx.font = '900 12px ui-monospace, monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('L' + (rg.lane + 1), rg.x, rg.y - rad - 8);
+      }
+      // 2) 当前持续在屏指头实心十字光点
+      ctx.globalAlpha = 0.95;
+      for (const st of activePointers.values()) {
+        if (!st || !st.pt) continue;
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(st.pt.x, st.pt.y, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '900 12px ui-monospace, monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('L' + ((st.lane || 0) + 1), st.pt.x, st.pt.y);
+      }
+      // 3) 角落实时多指计数徽标
+      ctx.globalAlpha = 0.88;
+      ctx.fillStyle = 'rgba(6, 10, 18, 0.72)';
+      ctx.beginPath(); ctx.roundRect(12, ph - 74, 102, 22, 6); ctx.fill();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '800 11px ui-monospace, monospace';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(`TOUCHES: ${activePointers.size}`, 21, ph - 63);
       ctx.restore();
     }
   }
@@ -25489,20 +25609,22 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
     game.lanePressed = lp;
   }
 
+  const touchDebugRings = [];
+  function recordTouchDebugDot(pt, lane, hitKind) {
+    if (!settings.touchDebug || !pt) return;
+    touchDebugRings.push({ x: pt.x, y: pt.y, lane, hit: !!hitKind, t: performance.now() });
+    if (touchDebugRings.length > 24) touchDebugRings.shift();
+  }
+
   function get4kPointerLane(clientX, clientY) {
     const { pw, ph, ls4k } = getPlayfieldMetrics();
     const pt = screenToPlayfield(clientX, clientY);
     const cols = getLaneCount(game.mode);
     const isRm = isRmarkSkin(getActiveSkinId(game.mode));
     const g = getFallingGeom(pw, ph, cols, ls4k, isRm);
-    // v0.9.72: 温和融合透视采样 Y（锚定判定区，手指偏高 40~100px 时轨道不急剧内缩，彻底杜绝 iPad 大倾角串轨漏键）
-    const blendedY = pt.y < g.judgeY
-      ? g.judgeY - (g.judgeY - pt.y) * 0.40
-      : pt.y;
-    const sampleMinY = g.judgeY - (g.judgeY - g.topY) * 0.22;
-    const sampleY = clamp(blendedY, sampleMinY, g.recBotY);
-    const spanW = Math.max(1, g.widthAtY(sampleY));
-    const norm = ((pt.x - (pw - spanW) / 2) / spanW) * cols;
+    // v0.9.74: 纯垂直等宽分轨（严格锚定底部键帽中心 widthAtY(hitY)），手指偏高或偏低绝不因透视内缩而串轨
+    const spanW = Math.max(1, g.widthAtY(g.hitY));
+    const norm = ((pt.x - (pw - spanW) * 0.5) / spanW) * cols;
     const lane = clamp(Math.floor(norm), 0, cols - 1);
     const contLane = clamp(norm - 0.5, 0, cols - 1);
     return { lane, contLane, pt };
@@ -25512,26 +25634,29 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
     if (game.phase !== 'PLAYING') return;
     if (activePointers.has(pid)) handlePlayPointerEnd(pid);
     if (game.mode === '1k') {
-      activePointers.set(pid, { lane: 0, contLane: 0 });
+      const _pt1 = screenToPlayfield(clientX, clientY);
+      activePointers.set(pid, { lane: 0, contLane: 0, pt: _pt1 });
       game.singlePressCount++;
-      triggerDown(0, 'ptr:' + pid);
+      const hitKind = triggerDown(0, 'ptr:' + pid);
+      recordTouchDebugDot(_pt1, 0, hitKind);
     } else if (game.mode === '2k') {
       const _m = getPlayfieldMetrics(), _g = getFallingGeom(_m.pw, _m.ph, 2, _m.ls4k, isRmarkSkin(getActiveSkinId('2k')));
       const _pt = screenToPlayfield(clientX, clientY);
-      const _bY = _pt.y < _g.judgeY ? _g.judgeY - (_g.judgeY - _pt.y) * 0.40 : _pt.y;
-      const _minY = _g.judgeY - (_g.judgeY - _g.topY) * 0.22;
-      const _sY = clamp(_bY, _minY, _g.recBotY);
-      const _spanW = Math.max(1, _g.widthAtY(_sY));
-      const lane = clamp(Math.floor((_pt.x - (_m.pw - _spanW) * 0.5) / _spanW * 2), 0, 1);
-      activePointers.set(pid, { lane, contLane: lane });
+      const _spanW = Math.max(1, _g.widthAtY(_g.hitY));
+      const _norm = ((_pt.x - (_m.pw - _spanW) * 0.5) / _spanW) * 2;
+      const lane = clamp(Math.floor(_norm), 0, 1);
+      const contLane = clamp(_norm - 0.5, 0, 1);
+      activePointers.set(pid, { lane, contLane, pt: _pt });
       syncLanePressedFromInputs();
-      triggerDown(lane, 'ptr:' + pid, lane);
+      const hitKind = triggerDown(lane, 'ptr:' + pid, contLane);
+      recordTouchDebugDot(_pt, lane, hitKind);
     } else {
       const { lane, contLane, pt } = get4kPointerLane(clientX, clientY);
-      const ptrObj = { lane, contLane, startX: pt.x, startLane: lane, lastX: pt.x, swipeDx: 0, lastTapAt: 0, lastFlickAt: 0 };
+      const ptrObj = { lane, contLane, pt, startX: pt.x, startLane: lane, lastX: pt.x, swipeDx: 0, lastTapAt: 0, lastFlickAt: 0 };
       activePointers.set(pid, ptrObj);
       syncLanePressedFromInputs();
       const hitKind = triggerDown(lane, 'ptr:' + pid, contLane);
+      recordTouchDebugDot(pt, lane, hitKind);
       if (hitKind === 'tap' || hitKind === 'hold') {
         ptrObj.lastTapAt = performance.now();
       } else if (hitKind === 'flick') {
@@ -25541,8 +25666,12 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
   }
 
   function handlePlayPointerMove(pid, clientX, clientY) {
-    if (game.phase !== 'PLAYING' || !isMultiKeyMode(game.mode) || !activePointers.has(pid)) return;
+    if (game.phase !== 'PLAYING' || !activePointers.has(pid)) return;
     const st = activePointers.get(pid);
+    if (!isMultiKeyMode(game.mode)) {
+      st.pt = screenToPlayfield(clientX, clientY);
+      return;
+    }
     const { lane, contLane, pt } = get4kPointerLane(clientX, clientY);
     const stepDx = pt.x - st.lastX;
     // 反向滑动时立刻清空累计位移，确保来回滑键瞬间响应不卡顿
@@ -25563,7 +25692,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
         st.swipeDx = 0; st.startX = pt.x; st.startLane = lane; st.lastFlickAt = nowMs;
       }
     }
-    st.lane = lane; st.contLane = contLane; st.lastX = pt.x;
+    st.lane = lane; st.contLane = contLane; st.lastX = pt.x; st.pt = pt;
     syncLanePressedFromInputs();
   }
 
@@ -25580,8 +25709,9 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
     }
   }
 
-  // v0.9.72: 原生多点 TouchEvent 实时差分自愈引擎（capture 阶段直达，每帧同步 e.touches 清除幽灵指，局内仅放行暂停/返回按钮）
-  const USE_NATIVE_TOUCH_GAMEPLAY = ('ontouchstart' in window);
+  // v0.9.74: 原生多点 TouchEvent 全量差分补漏引擎（同时扫描 changedTouches 与 e.touches，捕获 iPadOS 高频多指合并/丢帧新指）
+  const USE_NATIVE_TOUCH_GAMEPLAY = ('ontouchstart' in window) || (typeof TouchEvent !== 'undefined' && (navigator.maxTouchPoints || 0) > 0);
+  let _sawNativeTouchEvent = false;
   if (USE_NATIVE_TOUCH_GAMEPLAY) {
     const isPlayingHudBtn = (t) => {
       const el = t && t.target;
@@ -25600,14 +25730,26 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
     };
 
     window.addEventListener('touchstart', (e) => {
+      _sawNativeTouchEvent = true;
       if (game.phase !== 'PLAYING') return;
       reconcileActiveTouches(e.touches);
       let handled = false;
+      const seenNow = new Set();
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
         if (isPlayingHudBtn(t)) continue;
+        const pid = 't_' + t.identifier;
+        seenNow.add(pid);
         handled = true;
-        handlePlayPointerStart('t_' + t.identifier, t.clientX, t.clientY);
+        handlePlayPointerStart(pid, t.clientX, t.clientY);
+      }
+      // 补漏兜底：若 e.touches 中存在尚未注册的新落指（WebKit 高频同帧合并/倒计时交界落指），立即补触发按下
+      for (let i = 0; i < e.touches.length; i++) {
+        const t = e.touches[i];
+        const pid = 't_' + t.identifier;
+        if (seenNow.has(pid) || activePointers.has(pid) || isPlayingHudBtn(t)) continue;
+        handled = true;
+        handlePlayPointerStart(pid, t.clientX, t.clientY);
       }
       if (handled && e.cancelable) e.preventDefault();
     }, { passive: false, capture: true });
@@ -25616,10 +25758,15 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
       if (game.phase !== 'PLAYING') return;
       reconcileActiveTouches(e.touches);
       let handled = false;
-      for (let i = 0; i < e.changedTouches.length; i++) {
-        const t = e.changedTouches[i];
+      for (let i = 0; i < e.touches.length; i++) {
+        const t = e.touches[i];
         const pid = 't_' + t.identifier;
-        if (!activePointers.has(pid)) continue;
+        if (!activePointers.has(pid)) {
+          if (isPlayingHudBtn(t)) continue;
+          handled = true;
+          handlePlayPointerStart(pid, t.clientX, t.clientY);
+          continue;
+        }
         handled = true;
         handlePlayPointerMove(pid, t.clientX, t.clientY);
       }
@@ -25648,7 +25795,8 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
   }
 
   window.addEventListener('pointerdown', (e) => {
-    if (USE_NATIVE_TOUCH_GAMEPLAY && e.pointerType !== 'mouse') return;
+    if ((USE_NATIVE_TOUCH_GAMEPLAY && _sawNativeTouchEvent) && e.pointerType !== 'mouse') return;
+    if (USE_NATIVE_TOUCH_GAMEPLAY && e.pointerType === 'touch') return;
     if (e.target && e.target.closest && e.target.closest('[data-ui="true"]')) return;
     if (game.phase !== 'PLAYING') return;
     e.preventDefault();
@@ -25656,14 +25804,16 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
   }, { passive: false });
 
   window.addEventListener('pointermove', (e) => {
-    if (USE_NATIVE_TOUCH_GAMEPLAY && e.pointerType !== 'mouse') return;
-    if (game.phase !== 'PLAYING' || !isMultiKeyMode(game.mode) || !activePointers.has(e.pointerId)) return;
+    if ((USE_NATIVE_TOUCH_GAMEPLAY && _sawNativeTouchEvent) && e.pointerType !== 'mouse') return;
+    if (USE_NATIVE_TOUCH_GAMEPLAY && e.pointerType === 'touch') return;
+    if (game.phase !== 'PLAYING' || !activePointers.has(e.pointerId)) return;
     e.preventDefault();
     handlePlayPointerMove(e.pointerId, e.clientX, e.clientY);
   }, { passive: false });
 
   function onPtrEnd(e) {
-    if (USE_NATIVE_TOUCH_GAMEPLAY && e.pointerType !== 'mouse') return;
+    if ((USE_NATIVE_TOUCH_GAMEPLAY && _sawNativeTouchEvent) && e.pointerType !== 'mouse') return;
+    if (USE_NATIVE_TOUCH_GAMEPLAY && e.pointerType === 'touch') return;
     handlePlayPointerEnd(e.pointerId);
   }
   window.addEventListener('pointerup', onPtrEnd);
@@ -29537,7 +29687,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
   window.addEventListener('pageshow', (e) => { if (e.persisted) handleReturnForeground(); });
   window.addEventListener('focus', () => { if (document.visibilityState === 'visible') audio.onForeground(); });
   window.addEventListener('blur', () => {
-    heldKeys.clear(); activePointers.clear();
+    heldKeys.clear(); activePointers.clear(); touchDebugRings.length = 0;
     game.lanePressed = new Array(getLaneCount(game.mode)).fill(false); game.singlePressCount = 0;
   });
   window.addEventListener('beforeunload', flushAllSync);
@@ -32021,6 +32171,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
     if (fsValEl) fsValEl.textContent = fsLabels[settings.fastSlowMode] || '仅非 P';
     document.querySelectorAll('[data-fastslow]').forEach(b => b.classList.toggle('active', b.dataset.fastslow === (settings.fastSlowMode || 'nonperf')));
     const swEb = document.getElementById('swErrorBar'); if (swEb) swEb.classList.toggle('on', settings.showErrorBar !== false);
+    const swTd = document.getElementById('swTouchDebug'); if (swTd) swTd.classList.toggle('on', !!settings.touchDebug);
     const jSc = clamp(Math.round((Number(settings.judgeScale) || 100) / 5) * 5, 60, 160);
     const jScEl = document.getElementById('setJudgeScale'); if (jScEl) jScEl.value = String(jSc);
     const jScVal = document.getElementById('setJudgeScaleVal'); if (jScVal) jScVal.textContent = `${jSc}%`;
@@ -34139,7 +34290,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
 
       const manifest = {
         format: 'pulse_song_pack_v1',
-        version: '0.9.73',
+        version: '0.9.74',
         exportedAt: Date.now(),
         pack: pk,
         songs: packSongs,
@@ -34848,6 +34999,11 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
   onEl('swErrorBar', 'click', () => {
     settings.showErrorBar = !(settings.showErrorBar !== false);
     audio.playUiToggle(settings.showErrorBar);
+    saveSettings(); syncUI();
+  });
+  onEl('swTouchDebug', 'click', () => {
+    settings.touchDebug = !settings.touchDebug;
+    audio.playUiToggle(settings.touchDebug);
     saveSettings(); syncUI();
   });
   const setJudgeScaleValFn = (val) => {
@@ -35836,7 +35992,7 @@ font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--cyan);
 
     const manifest = {
       format: 'pulse_full_backup_v1',
-      version: '0.9.73',
+      version: '0.9.74',
       exportedAt: Date.now(),
       volumeInfo: volumeInfo || null,
       settings: includeCoreArchive ? settings : null,
