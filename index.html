@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='55%25' stop-color='%23e0f2fe'/%3E%3Cstop offset='100%25' stop-color='%23fde047'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='%23060a14'/%3E%3Cpath d='M32 6L54 24L45.5 27.2L32 15.6L15.2 29.8L9 32.2Z' fill='url(%23g)'/%3E%3Cpath d='M32 58L10 40L18.5 36.8L32 48.4L48.8 34.2L55 31.8Z' fill='url(%23g)' opacity='0.88'/%3E%3Cpath d='M6 40.5L58 21.5L54.8 25.4L9.2 42.4Z' fill='url(%23b)'/%3E%3Cpolygon points='32,24 40,32 32,40 24,32' fill='url(%23b)'/%3E%3C/svg%3E">
-<title>PULSE 律动终端 v0.9.76 — 五模式音游与写谱工坊</title>
+<title>PULSE 律动终端 v0.9.77 — 五模式音游与写谱工坊</title>
 <style>
 :root {
 --bg-0: #060911;
@@ -82,7 +82,8 @@ label.btn,
 white-space: nowrap;
 flex-shrink: 0;
 }
-#gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+#gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .overlay:not(.active) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 #hud {
 position: fixed; top: 0; left: 0; right: 0; z-index: 15;
 pointer-events: none; opacity: 0; transition: opacity 0.22s ease;
@@ -10912,7 +10913,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
         </div>
       </div>
 
-      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.76 · GitHub Pages 极速部署版（黑匣子 v2：精准区分硬件真丢点 / 合点跳变 / 键区外落指）</div>
+      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.77 · GitHub Pages 极速部署版（黑匣子 v2：精准区分硬件真丢点 / 合点跳变 / 键区外落指）</div>
     </div>
   </div>
 
@@ -11854,7 +11855,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
   </div>
 
 
-  <!-- 局内漏键尸检黑匣子诊断报告弹窗 (v0.9.76) -->
+  <!-- 局内漏键尸检黑匣子诊断报告弹窗 (v0.9.77) -->
   <div class="overlay" id="missDiagOverlay" data-ui="true">
     <div class="modal diag-modal" data-ui="true">
       <div class="modal-header">
@@ -25816,7 +25817,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     game.lanePressed = lp;
   }
 
-  // ==================== v0.9.76 局内漏键尸检黑匣子诊断引擎 v2 (missDiag) ====================
+  // ==================== v0.9.77 局内漏键尸检黑匣子诊断引擎 v2 (missDiag) ====================
   const DIAG_CAUSE_META = {
     OUT_OF_KEY_ZONE:      { label: '键区外落指', cls: 'c-outzone', color: '#e879f9', bucket: 'OUT_OF_KEY_ZONE', short: '落点超出轨道左右/上下有效键区，或误触屏幕边缘系统带/HUD按钮' },
     FINGER_MERGE_JUMP:    { label: '合点跳变', cls: 'c-jump', color: '#fb923c', bucket: 'MERGE_JUMP', short: '相邻活跃触点向漏键轨发生瞬移/重心回弹或接触面膨胀（双指电容融合）' },
@@ -26058,8 +26059,8 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
       }
 
       const laneW = Math.max(40, this.meta.laneW || (this.meta.spanW / Math.max(1, this.meta.cols || 6)));
-      const minJumpPx = Math.max(26, laneW * 0.28);
-      if (dtMs > 0 && dtMs <= 55 && dist >= minJumpPx) {
+      const minJumpPx = Math.max(46, laneW * 0.42);
+      if (dtMs > 0 && dtMs <= 38 && dist >= minJumpPx) {
         const speed = dist / dtMs; // px/ms
         const baseDt = prev2 ? (prev.tPerf - prev2.tPerf) : 0;
         const baseSpeed = (prev2 && baseDt > 0) ? (Math.hypot(prev.x - prev2.x, prev.y - prev2.y) / baseDt) : 0.25;
@@ -26407,7 +26408,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
         if (r.miss.lane >= 0 && r.miss.lane < byLane.length) byLane[r.miss.lane]++;
       }
       const lines = [
-        `[PULSE v0.9.76 漏键黑匣子诊断报告 v2]`,
+        `[PULSE v0.9.77 漏键黑匣子诊断报告 v2]`,
         `曲目: ${m.songTitle || '-'} | 模式: ${String(m.mode || '').toUpperCase()} ${String(m.diff || '').toUpperCase()} LV.${m.lv || 0} | 判定: ${m.judgeLabel || ''} (±${m.perfMs}/${m.greatMs}/${m.goodMs}ms) | Offset: ${m.offsetMs}ms`,
         `视口: ${m.pw}x${m.ph} dpr=${m.dpr} rot=${m.rotated ? 1 : 0} | 键区热区: x=[${m.leftX}..${m.rightX}](spanW=${m.spanW},laneW=${m.laneW}) y=[${m.keyTopY}..${m.keyBotY}] judgeY=${m.judgeY} hitY=${m.hitY}`,
         `核心三类分流: 硬件真丢点(高嫌疑)=${buckets.HARDWARE_DROP} | 合点跳变=${buckets.MERGE_JUMP} | 键区外落指=${buckets.OUT_OF_KEY_ZONE} | Web/系统层=${buckets.WEB_SYSTEM} | 键区内操作/串轨=${buckets.PLAY_OPS} | 全局零信号未确认=${buckets.UNCONFIRMED}`,
@@ -26871,7 +26872,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     const isRm = isRmarkSkin(getActiveSkinId(game.mode));
     const g = getFallingGeom(pw, ph, cols, ls4k, isRm);
     const zm = computeDiagKeyZoneMeta(pw, ph, cols, g);
-    // v0.9.74/v0.9.76: 保持纯垂直等宽分轨手感不变，同时向黑匣子透传未截断坐标与键区热区判定
+    // v0.9.74/v0.9.77: 保持纯垂直等宽分轨手感不变，同时向黑匣子透传未截断坐标与键区热区判定
     const norm = ((pt.x - zm.leftX) / zm.spanW) * cols;
     const lane = clamp(Math.floor(norm), 0, cols - 1);
     const contLane = clamp(norm - 0.5, 0, cols - 1);
@@ -26983,10 +26984,11 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     }
   }
 
-  // v0.9.74/v0.9.76: 原生多点 TouchEvent 全量差分补漏引擎 + 被动 PointerEvent 双总线对照旁路监听
+  // v0.9.77: iPadOS WebKit 零阻塞直通触控引擎（下沉 #gameCanvas + 全 passive:true，彻底消除 window.preventDefault 同步 IPC 队列拥堵）
   const USE_NATIVE_TOUCH_GAMEPLAY = ('ontouchstart' in window) || (typeof TouchEvent !== 'undefined' && (navigator.maxTouchPoints || 0) > 0);
   let _sawNativeTouchEvent = false;
   if (USE_NATIVE_TOUCH_GAMEPLAY) {
+    const playSurface = document.getElementById('gameCanvas') || window;
     const isPlayingHudBtn = (t) => {
       const el = t && t.target;
       if (!el || !el.closest) return false;
@@ -27003,78 +27005,71 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
       for (const k of stale) handlePlayPointerEnd(k);
     };
 
-    window.addEventListener('touchstart', (e) => {
+    // 仅在 #gameCanvas 上使用 passive:true 监听，依赖 touch-action:none 阻止滚动，零 UIProcess<->WebContent 同步阻塞
+    playSurface.addEventListener('touchstart', (e) => {
       _sawNativeTouchEvent = true;
       if (game.phase !== 'PLAYING') return;
       reconcileActiveTouches(e.touches);
-      let handled = false;
       const seenNow = new Set();
       const tc = e.touches ? e.touches.length : 1;
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
         const pid = 't_' + t.identifier;
-        if (isPlayingHudBtn(t)) {
-          missDiag.recordHudBlock(pid, t.clientX, t.clientY, t.target, e.timeStamp, tc);
-          continue;
-        }
         seenNow.add(pid);
-        handled = true;
         handlePlayPointerStart(pid, t.clientX, t.clientY, 'changed', e.timeStamp, tc, t);
       }
-      // 补漏兜底：若 e.touches 中存在尚未注册的新落指（WebKit 高频同帧合并/倒计时交界落指），立即补触发按下
       for (let i = 0; i < e.touches.length; i++) {
         const t = e.touches[i];
         const pid = 't_' + t.identifier;
-        if (seenNow.has(pid) || activePointers.has(pid) || isPlayingHudBtn(t)) continue;
-        handled = true;
+        if (seenNow.has(pid) || activePointers.has(pid)) continue;
         handlePlayPointerStart(pid, t.clientX, t.clientY, 'diff', e.timeStamp, tc, t);
       }
-      if (handled && e.cancelable) e.preventDefault();
-    }, { passive: false, capture: true });
+    }, { passive: true });
 
-    window.addEventListener('touchmove', (e) => {
+    playSurface.addEventListener('touchmove', (e) => {
       if (game.phase !== 'PLAYING') return;
       reconcileActiveTouches(e.touches);
-      let handled = false;
       const tc = e.touches ? e.touches.length : 1;
       for (let i = 0; i < e.touches.length; i++) {
         const t = e.touches[i];
         const pid = 't_' + t.identifier;
         if (!activePointers.has(pid)) {
-          if (isPlayingHudBtn(t)) continue;
-          handled = true;
           handlePlayPointerStart(pid, t.clientX, t.clientY, 'move_diff', e.timeStamp, tc, t);
           continue;
         }
-        handled = true;
         handlePlayPointerMove(pid, t.clientX, t.clientY, t);
       }
-      if (handled && e.cancelable) e.preventDefault();
-    }, { passive: false, capture: true });
+    }, { passive: true });
 
     const onNativeTouchEnd = (e) => {
       if (e.type === 'touchcancel' && game.phase === 'PLAYING') {
         missDiag.recordCancel('touchcancel', e.changedTouches ? e.changedTouches.length : 0, e.touches ? e.touches.length : 0);
       }
-      let handled = false;
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
         const pid = 't_' + t.identifier;
-        if (activePointers.has(pid)) {
-          handled = true;
-          handlePlayPointerEnd(pid);
-        }
+        if (activePointers.has(pid)) handlePlayPointerEnd(pid);
       }
       reconcileActiveTouches(e.touches);
-      if (handled && game.phase === 'PLAYING' && e.cancelable) e.preventDefault();
     };
-    window.addEventListener('touchend', onNativeTouchEnd, { passive: false, capture: true });
-    window.addEventListener('touchcancel', onNativeTouchEnd, { passive: false, capture: true });
+    playSurface.addEventListener('touchend', onNativeTouchEnd, { passive: true });
+    playSurface.addEventListener('touchcancel', onNativeTouchEnd, { passive: true });
 
-    // 被动双总线旁路观测：绝不干扰游戏判定，仅用于记录 PointerEvent 是否收到了 TouchEvent 漏掉的指头
-    window.addEventListener('pointerdown', (e) => {
+    // 轻量 passive 旁路：仅记录误点暂停/返回 HUD 按钮，不阻断任何系统事件流
+    window.addEventListener('touchstart', (e) => {
+      if (game.phase !== 'PLAYING') return;
+      const tc = e.touches ? e.touches.length : 1;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (isPlayingHudBtn(t)) {
+          missDiag.recordHudBlock('t_' + t.identifier, t.clientX, t.clientY, t.target, e.timeStamp, tc);
+        }
+      }
+    }, { capture: true, passive: true });
+
+    // 被动双总线旁路观测（同样下沉到 #gameCanvas + passive:true）
+    playSurface.addEventListener('pointerdown', (e) => {
       if (game.phase !== 'PLAYING' || e.pointerType !== 'touch') return;
-      if (e.target && e.target.closest && e.target.closest('#btnPause, #btnBackToStudioHud')) return;
       const mapped = isMultiKeyMode(game.mode)
         ? get4kPointerLane(e.clientX, e.clientY)
         : (() => {
@@ -27092,41 +27087,36 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
           })();
       const { rx, ry } = extractTouchRadii(e);
       missDiag.recordStart('p_' + e.pointerId, mapped.pt, mapped.lane, mapped.contLane, false, 'ptr_obs', e.timeStamp, activePointers.size, mapped.zoneInfo, rx, ry);
-    }, { capture: true, passive: true });
-    window.addEventListener('pointercancel', (e) => {
+    }, { passive: true });
+    playSurface.addEventListener('pointercancel', (e) => {
       if (game.phase !== 'PLAYING' || e.pointerType !== 'touch') return;
       missDiag.recordCancel('pointercancel', 1, activePointers.size);
-    }, { capture: true, passive: true });
-
-    const blockPlayGesture = (e) => { if (game.phase === 'PLAYING' && e.cancelable) e.preventDefault(); };
-    window.addEventListener('gesturestart', blockPlayGesture, { passive: false, capture: true });
-    window.addEventListener('gesturechange', blockPlayGesture, { passive: false, capture: true });
+    }, { passive: true });
   }
 
+  // 桌面鼠标/非原生触控兜底：全部改为 passive:true，绝不在 window 上注册非 passive 触控拦截区
   window.addEventListener('pointerdown', (e) => {
     if ((USE_NATIVE_TOUCH_GAMEPLAY && _sawNativeTouchEvent) && e.pointerType !== 'mouse') return;
     if (USE_NATIVE_TOUCH_GAMEPLAY && e.pointerType === 'touch') return;
     if (e.target && e.target.closest && e.target.closest('[data-ui="true"]')) return;
     if (game.phase !== 'PLAYING') return;
-    e.preventDefault();
     handlePlayPointerStart(e.pointerId, e.clientX, e.clientY, 'ptr', e.timeStamp, activePointers.size + 1, e);
-  }, { passive: false });
+  }, { passive: true });
 
   window.addEventListener('pointermove', (e) => {
     if ((USE_NATIVE_TOUCH_GAMEPLAY && _sawNativeTouchEvent) && e.pointerType !== 'mouse') return;
     if (USE_NATIVE_TOUCH_GAMEPLAY && e.pointerType === 'touch') return;
     if (game.phase !== 'PLAYING' || !activePointers.has(e.pointerId)) return;
-    e.preventDefault();
     handlePlayPointerMove(e.pointerId, e.clientX, e.clientY, e);
-  }, { passive: false });
+  }, { passive: true });
 
   function onPtrEnd(e) {
     if ((USE_NATIVE_TOUCH_GAMEPLAY && _sawNativeTouchEvent) && e.pointerType !== 'mouse') return;
     if (USE_NATIVE_TOUCH_GAMEPLAY && e.pointerType === 'touch') return;
     handlePlayPointerEnd(e.pointerId);
   }
-  window.addEventListener('pointerup', onPtrEnd);
-  window.addEventListener('pointercancel', onPtrEnd);
+  window.addEventListener('pointerup', onPtrEnd, { passive: true });
+  window.addEventListener('pointercancel', onPtrEnd, { passive: true });
 
   /* ==================== 10. 主循环 ==================== */
   let lastT = performance.now();
@@ -35604,7 +35594,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
 
       const manifest = {
         format: 'pulse_song_pack_v1',
-        version: '0.9.76',
+        version: '0.9.77',
         exportedAt: Date.now(),
         pack: pk,
         songs: packSongs,
@@ -37306,7 +37296,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
 
     const manifest = {
       format: 'pulse_full_backup_v1',
-      version: '0.9.76',
+      version: '0.9.77',
       exportedAt: Date.now(),
       volumeInfo: volumeInfo || null,
       settings: includeCoreArchive ? settings : null,
