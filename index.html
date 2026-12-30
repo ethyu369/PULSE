@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='55%25' stop-color='%23e0f2fe'/%3E%3Cstop offset='100%25' stop-color='%23fde047'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='%23060a14'/%3E%3Cpath d='M32 6L54 24L45.5 27.2L32 15.6L15.2 29.8L9 32.2Z' fill='url(%23g)'/%3E%3Cpath d='M32 58L10 40L18.5 36.8L32 48.4L48.8 34.2L55 31.8Z' fill='url(%23g)' opacity='0.88'/%3E%3Cpath d='M6 40.5L58 21.5L54.8 25.4L9.2 42.4Z' fill='url(%23b)'/%3E%3Cpolygon points='32,24 40,32 32,40 24,32' fill='url(%23b)'/%3E%3C/svg%3E">
-<title>PULSE 律动终端 v0.9.103 — 五模式音游与写谱工坊</title>
+<title>PULSE 律动终端 v0.9.104 — 五模式音游与写谱工坊</title>
 <style>
 :root {
 --bg-0: #060911;
@@ -9155,12 +9155,12 @@ padding-top: max(28px, calc(env(safe-area-inset-top) + 6px)) !important;
 #hud.hud-ipad-lg.hud-connected[data-playrot="0"] .hud-top-wrap::before {
 height: max(28px, calc(env(safe-area-inset-top) + 6px));
 }
-#hud[data-playrot="0"] .hud-bottom-bar {
-padding-bottom: env(safe-area-inset-bottom, 0px) !important;
-}
-#hud.hud-ipad-lg[data-playrot="0"] .hud-bottom-bar {
-padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)) !important;
-}
+  #hud[data-playrot="0"] .hud-bottom-bar {
+    padding-bottom: 0 !important;
+  }
+  #hud.hud-ipad-lg[data-playrot="0"] .hud-bottom-bar {
+    padding-bottom: max(14px, env(safe-area-inset-bottom, 0px)) !important;
+  }
 
 .res-diag-bar {
 display: none; align-items: center; justify-content: space-between; gap: 8px;
@@ -9292,7 +9292,7 @@ max-height: 94% !important; padding: 0 12px 10px !important; gap: 7px !important
 html[data-menuland="1"] #missDiagOverlay #missDiagCanvas { height: 146px; }
 html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
 
-  /* ==================== 34. v0.9.103 曲包独立排序 + 海报轮播尺寸锁死 + 去顶部草稿栏 ==================== */
+  /* ==================== 34. v0.9.104 曲包独立排序 + 海报轮播尺寸锁死 + 去顶部草稿栏 ==================== */
   .draft-banner { display: none !important; }
   .pack-poster-strip { position: relative !important; }
   .pack-poster-card {
@@ -9323,7 +9323,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
   .pack-pick-ord-btn:hover:not(:disabled) { border-color: var(--cyan); color: var(--cyan); }
   .pack-pick-ord-btn:disabled { opacity: 0.30; cursor: not-allowed; }
 
-  /* ==================== 35. v0.9.103 曲包海报静态图单层渲染（彻底根治 iOS 滑动闪字） ==================== */
+  /* ==================== 35. v0.9.104 曲包海报静态图单层渲染（彻底根治 iOS 滑动闪字） ==================== */
   .pack-poster-card {
     isolation: isolate;
     transform: none !important;
@@ -9365,7 +9365,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     z-index: 4;
   }
 
-  /* ==================== 36. v0.9.103 全场景超长曲名完整显示与防断词/防遮挡优化 ==================== */
+  /* ==================== 36. v0.9.104 全场景超长曲名完整显示与防断词/防遮挡优化 ==================== */
   /* 1. 主界面四套主题舞台曲名：取消 2 行/单行强制截断，避免英语单词拦腰折断 */
   #menuOverlay .poster-title-main,
   #menuOverlay .mecha-lcd-title,
@@ -9449,7 +9449,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     overflow-wrap: break-word !important;
   }
 
-  /* ==================== 34. v0.9.103 电脑端专属高定桌面 UI (html[data-desktop="1"]，手机与 iPad 零改动) ==================== */
+  /* ==================== 34. v0.9.104 电脑端专属高定桌面 UI (html[data-desktop="1"]，手机与 iPad 零改动) ==================== */
   .desktop-hub-bar { display: none; }
   .card-pc-pills { display: none; }
   .qc-pc-width-box { display: none; }
@@ -9859,7 +9859,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     max-width: 680px;
   }
 
-  /* ==================== 35. v0.9.103 电脑端三主题宽屏精修 + 结算页 + 曲包画廊（手机/iPad 零改动） ==================== */
+  /* ==================== 35. v0.9.104 电脑端三主题宽屏精修 + 结算页 + 曲包画廊（手机/iPad 零改动） ==================== */
   .pack-desk-nav { display: none; }
   .res-desk-kb-hint { display: none; }
 
@@ -10587,7 +10587,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
         <div class="dhb-left" id="desktopBrandHome" title="点击返回标题页">
           <span class="dhb-brand-dot" aria-hidden="true"></span>
           <span class="dhb-brand-name">PULSE</span>
-          <span class="dhb-ver-tag">DESKTOP v0.9.103</span>
+          <span class="dhb-ver-tag">DESKTOP v0.9.104</span>
         </div>
         <div class="dhb-center-hints" aria-hidden="true">
           <span class="dhb-hint-item"><span class="dhb-kbd">W</span><span class="dhb-kbd">S</span><span>选曲</span></span>
@@ -11955,7 +11955,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
         </div>
       </div>
 
-      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.103 · GitHub Pages 极速部署版（黑匣子 v2：精准区分硬件真丢点 / 合点跳变 / 键区外落指）</div>
+      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.104 · GitHub Pages 极速部署版（黑匣子 v2：精准区分硬件真丢点 / 合点跳变 / 键区外落指）</div>
     </div>
   </div>
 
@@ -12909,7 +12909,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
   </div>
 
 
-  <!-- 局内漏键尸检黑匣子诊断报告弹窗 (v0.9.103) -->
+  <!-- 局内漏键尸检黑匣子诊断报告弹窗 (v0.9.104) -->
   <div class="overlay" id="missDiagOverlay" data-ui="true">
     <div class="modal diag-modal" data-ui="true">
       <div class="modal-header">
@@ -14245,7 +14245,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
       return this.playStartOffset + (this.ctx.currentTime - this.playStartCtxTime) * this.playbackRate;
     }
 
-    // v0.9.103 VSync 对齐 + 帧率无关指数锁相视觉时钟（60/90/120/144Hz 全等步进，零阶梯重影）
+    // v0.9.104 VSync 对齐 + 帧率无关指数锁相视觉时钟（60/90/120/144Hz 全等步进，零阶梯重影）
     getSmoothCurrentTime(rafNow) {
       const raw = this.getCurrentTime();
       if (!this.ctx || !this.isPlaying) {
@@ -14505,7 +14505,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
         this.stopPreview(0);
         return false;
       }
-      // v0.9.103 切歌试听无缝交叉淡出旧曲（独立临时淡出通道，彻底消除切歌静音顿挫）
+      // v0.9.104 切歌试听无缝交叉淡出旧曲（独立临时淡出通道，彻底消除切歌静音顿挫）
       clearTimeout(this.previewLoopTimer);
       this.previewLoopTimer = null;
       const oldSrc = this.previewSource;
@@ -16988,7 +16988,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     };
   }
 
-  /* ---- v0.9.103 1~15+ 级自动定数评估（校准标尺：Oxygen 5K = LV.9 / Uber 6 5K = LV.15+）
+  /* ---- v0.9.104 1~15+ 级自动定数评估（校准标尺：Oxygen 5K = LV.9 / Uber 6 5K = LV.15+）
      综合持续密度(平均 + 1s/2s Top10%)、双押/多押、同轨纵连(Jack)、长条混打(LN)、折线/滑键与有效变速覆盖率 ---- */
   function estimateChartLevel(notes, durationSec, mode = '4k', speedPoints = null) {
     if (!notes || !notes.length) return 1;
@@ -18513,7 +18513,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
       o2Atlas.img = img;
       o2Atlas.ready = true;
       try {
-        // v0.9.103 直接基于原版 n2/h2/t2 像素逐点色相迁移生成 5K 中轨金黄精灵（保留 100% 银铬夹扣、质感、画风与锐度）
+        // v0.9.104 直接基于原版 n2/h2/t2 像素逐点色相迁移生成 5K 中轨金黄精灵（保留 100% 银铬夹扣、质感、画风与锐度）
         const mkGoldSprite = (key) => {
           const rc = O2_ATLAS_RECTS[key];
           if (!rc) return null;
@@ -18546,7 +18546,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
           gctx.putImageData(idata, 0, 0);
           return cv;
         };
-        // v0.9.103 稍微加深单键颜色深度与高对比度（保留锐利银白夹扣与音符图标，深沉饱满不发白）
+        // v0.9.104 稍微加深单键颜色深度与高对比度（保留锐利银白夹扣与音符图标，深沉饱满不发白）
         const mkDeepSprite = (key, isGoldTarget = false) => {
           const rc = O2_ATLAS_RECTS[key];
           if (!rc) return null;
@@ -18707,7 +18707,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     c.restore();
   }
 
-  // v0.9.103 1:1 复刻原版 O2Jam U 炽烈宽幅爆炸特效（暖金/炽粉放射火芒 + 放大原版 12 帧序列 + 过曝宽白核，彻底吞没到达接缝）
+  // v0.9.104 1:1 复刻原版 O2Jam U 炽烈宽幅爆炸特效（暖金/炽粉放射火芒 + 放大原版 12 帧序列 + 过曝宽白核，彻底吞没到达接缝）
   function drawO2JamBurstFX(c, x, y, r, isInner, alpha, frameIdx = -1, o2Role = '') {
     const a = clamp(alpha, 0, 1);
     if (a <= 0.01) return;
@@ -19087,7 +19087,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
       return;
     }
     if (id === 'o2jamu') {
-      // v0.9.103 O2Jam Ultimate V3：精准识别 2K/4K/5K/6K 三色轨道角色（含 5K 中轨亮金）+ 原版 12 帧序列爆裂
+      // v0.9.104 O2Jam Ultimate V3：精准识别 2K/4K/5K/6K 三色轨道角色（含 5K 中轨亮金）+ 原版 12 帧序列爆裂
       const laneCntO2 = getLaneCount(game.mode);
       const o2Role = (laneCntO2 === 5 && hitLn === 2)
         ? 'center'
@@ -19526,17 +19526,15 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
       topW = bottomW * 0.29;
     }
     const gset = geo || getTrackGeoSettings(isLandscape4k);
-    // v0.9.72 读取设备真实底部安全区（iPad Home 横条约 20px），避免底栏文字被白条遮挡及底部按键区落入系统边缘防误触区
+    // v0.9.104 仅 iPad 大横屏保留底部安全区避让；手机主屏幕桌面版 PWA 不额外叠加 safe-area-inset-bottom，彻底消除底栏下方厚黑条
     let safeBotPx = 0;
-    if (h >= 360 && !(isLandscape4k && W < H)) {
+    const isIpadPlayGeo = isLandscape4k && w >= 860 && h >= 580 && isTouchDevice();
+    if (isIpadPlayGeo) {
       try {
         const sabRaw = getComputedStyle(document.documentElement).getPropertyValue('--pulse-sab');
         safeBotPx = Math.max(0, Math.round(parseFloat(sabRaw) || 0));
       } catch (_) {}
-      // iPadOS 全屏大横屏兜底：即使在部分 Safari 版本下 env(safe-area-inset-bottom) 偶发报 0，仍保底 16px 抬离 Home 横条
-      if (safeBotPx < 14 && isLandscape4k && w >= 860 && h >= 580 && isTouchDevice()) {
-        safeBotPx = 16;
-      }
+      if (safeBotPx < 14) safeBotPx = 14;
     }
     // v0.7.0 彻底解耦「面板离底位置」与「按键区高度」：底边 recBotY 与按键区高度 keyAreaH 各自独立，绝不互锁卡死
     const minBotH = gset.hideBottom
@@ -19556,7 +19554,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     judgeY = recBotY - keyAreaH;
     hitY = judgeY + keyAreaH * 0.50;
 
-    // 3) v0.9.103 电脑端独立直面板基准宽度与 45%~180% 自由缩放；移动端完全保持原有比例与公式不变
+    // 3) v0.9.104 电脑端独立直面板基准宽度与 45%~180% 自由缩放；移动端完全保持原有比例与公式不变
     const isDesktopGeo = !!gset.isDesktop;
     let recOuterW;
     if (isDesktopGeo) {
@@ -21323,7 +21321,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
       c.closePath();
     };
 
-    // v0.9.103 全皮肤统一滑键长度基准与贴墙内收（与 RM/O2 1:1 齐平，跨轨按实际起笔点精准计算）
+    // v0.9.104 全皮肤统一滑键长度基准与贴墙内收（与 RM/O2 1:1 齐平，跨轨按实际起笔点精准计算）
     const outStart = d > 0 ? (midRX - midW * 0.10) : (midLX + midW * 0.10);
     const baseSpan = targetEndX !== null
       ? Math.max(26, Math.abs(targetEndX - outStart))
@@ -21342,7 +21340,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     const railHi = hasRailBounds ? (railMaxX - arrowPad) : 1e9;
 
     if (sk.isInk) {
-      // v0.9.103 浓墨泥金挥毫滑键：拉齐 RM/O2 箭杆与箭锋长度 + 贴墙内收保护
+      // v0.9.104 浓墨泥金挥毫滑键：拉齐 RM/O2 箭杆与箭锋长度 + 贴墙内收保护
       const ip = sk.inkPal;
       const ext = Math.max(2.0, Math.min(3.8 * scale, nh * 0.28));
       const drawInkHead = () => {
@@ -21406,7 +21404,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     }
 
     if (sk.isEditorial) {
-      // v0.9.103 撞色波普滑键：拉齐箭杆与硬边箭锋比例 + 贴墙内收保护
+      // v0.9.104 撞色波普滑键：拉齐箭杆与硬边箭锋比例 + 贴墙内收保护
       const ep = sk.edPal;
       const sh = Math.max(1.8, 2.5 * scale);
       const drawEdHead = () => {
@@ -21468,7 +21466,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     }
 
     if (sk.isRmV4) {
-      // v0.9.103 RM经典：修正跨轨起点长度偏差，与标准 RM 激光箭头 1:1 对齐
+      // v0.9.104 RM经典：修正跨轨起点长度偏差，与标准 RM 激光箭头 1:1 对齐
       const drawRmBrickHead = () => {
         const isFlatFlick = Math.abs((tR - tL) - (rX - lX)) < 1.5 && Math.abs((tL + tR) - (lX + rX)) < 1.5;
         const rmRc = isFlatFlick ? Math.min(6.0, Math.max(2.6, nh * 0.28)) : Math.min(4.2 * scale, Math.max(1.8, nh * 0.14));
@@ -21536,7 +21534,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     }
 
     if (sk.id === 'ui_poster') {
-      // v0.9.103 画报剧场滑键：拉齐箭长与箭锋比例 (0.88x) + 贴墙内收保护
+      // v0.9.104 画报剧场滑键：拉齐箭长与箭锋比例 (0.88x) + 贴墙内收保护
       const py0 = y - nh * 0.31, py1 = y + nh * 0.31;
       const drawPosterHead = () => {
         c.fillStyle = '#fde047';
@@ -21594,7 +21592,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     c.restore();
   }
 
-  /* ---- v0.9.103 O2Jam Ultimate V3 专属：移动端保留原版重工遮幅；电脑端去双侧遮蔽 + 高不透明暗玻璃直面板 ---- */
+  /* ---- v0.9.104 O2Jam Ultimate V3 专属：移动端保留原版重工遮幅；电脑端去双侧遮蔽 + 高不透明暗玻璃直面板 ---- */
   const o2StageCache = new Map();
   function getO2JamStageCache(w, h, topY, judgeY, recBotY, topW, bottomW, recBotW, isDesktop = false, laneCount = 4) {
     const dprS = Math.min((typeof dpr === 'number' && dpr > 0) ? dpr : (typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1), 2.5);
@@ -21683,7 +21681,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
       c.lineTo(edgeX, h);
       c.closePath();
 
-      // 1A. v0.9.103 哑光深炭灰侧翼遮幅（压暗减噪、去铆钉/强反光，将全部亮度预算聚焦中央轨道与蓝光导轨）
+      // 1A. v0.9.104 哑光深炭灰侧翼遮幅（压暗减噪、去铆钉/强反光，将全部亮度预算聚焦中央轨道与蓝光导轨）
       const baseG = c.createLinearGradient(xOut0, 0, xOut0 + nx * cornerDist, ny * cornerDist);
       baseG.addColorStop(0, '#0a101a');
       baseG.addColorStop(0.18, '#0c121d');
@@ -21737,7 +21735,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
       winV.addColorStop(0.92, 'rgba(4, 7, 14, 0.95)');
       winV.addColorStop(1, 'rgba(3, 6, 12, 0.98)');
     } else {
-      // v0.9.103 深化移动端轨道深墨玻璃底色（对齐原版 O2Jam U 暗透水准），大幅提升 3.8x+ 高流速单键清晰度
+      // v0.9.104 深化移动端轨道深墨玻璃底色（对齐原版 O2Jam U 暗透水准），大幅提升 3.8x+ 高流速单键清晰度
       winV.addColorStop(0, 'rgba(4, 8, 15, 0.88)');
       winV.addColorStop(0.16, 'rgba(5, 9, 17, 0.58)');
       winV.addColorStop(0.74, 'rgba(5, 9, 17, 0.62)');
@@ -21843,7 +21841,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
       c.fillStyle = longG;
       c.fillRect(0, 0, w, h);
 
-      // v0.9.103 去除繁杂打孔点阵，保留干净暗钛导轨槽 + 极亮霓虹蓝双侧光导条
+      // v0.9.104 去除繁杂打孔点阵，保留干净暗钛导轨槽 + 极亮霓虹蓝双侧光导条
       c.restore();
 
       c.save();
@@ -22621,11 +22619,11 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
       }
       c.restore();
     } else if (isRmV4) {
-      // v0.9.103 RM经典：移动端保持原透视；电脑端高不透明深蓝直面板
+      // v0.9.104 RM经典：移动端保持原透视；电脑端高不透明深蓝直面板
       const rmStage = getRmV4StageCache(w, h, topY, judgeY, recBotY, topW, bottomW, recBotW, isDesktopStage, laneCount);
       c.drawImage(rmStage.canvas, 0, 0, w, h);
     } else if (isO2JamU) {
-      // v0.9.103 O2Jam Ultimate V3：移动端保留原版重工遮幅；电脑端去双侧遮蔽 + 高不透明暗玻璃面板
+      // v0.9.104 O2Jam Ultimate V3：移动端保留原版重工遮幅；电脑端去双侧遮蔽 + 高不透明暗玻璃面板
       const o2Stage = getO2JamStageCache(w, h, topY, judgeY, recBotY, topW, bottomW, recBotW, isDesktopStage, laneCount);
       c.drawImage(o2Stage.canvas, 0, 0, w, h);
     } else {
@@ -22704,7 +22702,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
         c.fillStyle = gRm; c.beginPath(); c.moveTo(gtL, glowTopY); c.lineTo(gtR, glowTopY); c.lineTo(bR, judgeY); c.lineTo(bL, judgeY); c.closePath(); c.fill();
         c.restore();
       } else if (isO2JamU) {
-        // v0.9.103 贯顶背景光柱（严格起自 judgeY 上沿直拉到 topY，绝不伸入底部纯白按键块，且完全压在音符与长条底层）
+        // v0.9.104 贯顶背景光柱（严格起自 judgeY 上沿直拉到 topY，绝不伸入底部纯白按键块，且完全压在音符与长条底层）
         const beamBotY = judgeY + 2;
         const wBB = widthAtY(beamBotY);
         const bbL = cx - wBB / 2 + (wBB * i) / laneCount, bbR = cx - wBB / 2 + (wBB * (i + 1)) / laneCount;
@@ -23147,7 +23145,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
           c.fillStyle = pressed ? '#ffffff' : 'rgba(224, 242, 254, 0.78)';
 
         } else if (isO2JamU) {
-          // v0.9.103 独立纯白过曝发光区块（彻底消除区块内部原轨绿/青/黄底色，整块通透纯白发光 + 统一黄绿/FC蓝外晕）
+          // v0.9.104 独立纯白过曝发光区块（彻底消除区块内部原轨绿/青/黄底色，整块通透纯白发光 + 统一黄绿/FC蓝外晕）
           const keyGapFrac = clamp(5.4 / Math.max(40, bottomW / laneCount), 0.044, 0.070);
           const kp = trapKeyPath(i, keyGapFrac, 'round');
           const keyH = Math.max(8, kp.yB - kp.yT);
@@ -23303,7 +23301,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
           c.beginPath(); c.moveTo(cx - hitW/2 + 2, hitY); c.lineTo(cx + hitW/2 - 2, hitY); c.stroke();
         }
       } else if (isO2JamU) {
-        // v0.9.103 宽幅过曝放光外晕 + 柔和键间暗隙锁边（上下弥散出参考视频同款黄绿荧光，同时稳锁每颗独立区块不粘连）
+        // v0.9.104 宽幅过曝放光外晕 + 柔和键间暗隙锁边（上下弥散出参考视频同款黄绿荧光，同时稳锁每颗独立区块不粘连）
         const bandTop = judgeY - Math.max(24, recPadH * 0.92);
         const bandBot = Math.min(h, recBotY + Math.max(14, recPadH * 0.46));
         const wBandTop = widthAtY(bandTop);
@@ -23416,7 +23414,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
 
     const padH = recPadH;
     const rawBaseNoteH = clamp(recInnerH, 10, Math.max(48, Math.min(recInnerH, h * (isLandscape4k ? 0.18 : 0.088))));
-    // v0.9.103 直面板原生 PC 音游横条比例（彻底消除 55px 粗厚 3D 音符直拉的臃肿感；移动端 flatBlend=0 零影响）
+    // v0.9.104 直面板原生 PC 音游横条比例（彻底消除 55px 粗厚 3D 音符直拉的臃肿感；移动端 flatBlend=0 零影响）
     const laneWJudge = bottomW / Math.max(1, laneCount);
     const flatTargetH = isO2JamU
       ? clamp(Math.min(laneWJudge * 0.33, h * 0.032), 18, 28)
@@ -23471,7 +23469,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
             // v0.9.19 O2Jam Ultimate V3：全高清零锯齿透视长条（100% 还原 newa-jan1l/2l 实测双内光带 + 锐利白轨边 + 原版高清头尾封口）
             const pHRaw = proj(n.holding ? 0 : dtH);
             const o2HalfHead = Math.max(6.5, baseNoteH * pHRaw.scale) * 0.5;
-            // v0.9.103 按住长条收口齐平于判定线上沿，不再把深色长条硬插进纯白按键块
+            // v0.9.104 按住长条收口齐平于判定线上沿，不再把深色长条硬插进纯白按键块
             const yBotHold = n.holding ? (judgeY + Math.max(2, recPadH * 0.08)) : Math.min(recBotY, pHRaw.y + o2HalfHead);
             const yTopHold = Math.min(yBotHold - 2, pT.y);
             const hwBotH = safeWidthAtY(yBotHold) * 0.5;
@@ -23494,7 +23492,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
             c.save();
             const isCtrO2 = isCenterLane(ln);
             const o2HoldRole = isCtrO2 ? 'center' : (isPrim ? 'outer' : 'inner');
-            // 1. v0.9.103 扎实不透底的原版深琉璃长条体（0.98 实度稳压在光柱最前方，光柱绝不穿透或盖过长条）
+            // 1. v0.9.104 扎实不透底的原版深琉璃长条体（0.98 实度稳压在光柱最前方，光柱绝不穿透或盖过长条）
             fillRibbon(0.035, 0.965, isCtrO2 ? 'rgba(98, 68, 6, 0.98)' : (isPrim ? 'rgba(28, 62, 6, 0.98)' : 'rgba(2, 66, 63, 0.98)'));
 
             // 2. 原版对称双高光内光带（位于 u=0.25 与 u=0.75，沿 3D 透视斜率自然收窄）
@@ -23506,7 +23504,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
             fillRibbon(0.70, 0.80, ribGlow);
             fillRibbon(0.732, 0.768, ribColR);
 
-            // 3. v0.9.103 长条按住态仅在最底端 16px 做柔白融边，平滑汇入底部爆炸白光，彻底去除硬截断感
+            // 3. v0.9.104 长条按住态仅在最底端 16px 做柔白融边，平滑汇入底部爆炸白光，彻底去除硬截断感
             if (n.holding && (yBotHold - yTopHold) > 6) {
               const meltTop = Math.max(yTopHold, yBotHold - Math.min(20, Math.max(10, recPadH * 0.45)));
               const mG = c.createLinearGradient(0, yBotHold, 0, meltTop);
@@ -23605,7 +23603,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
                 c.beginPath(); c.moveTo(oL, yBotHold); c.lineTo(oR, yBotHold); c.stroke();
               }
             } else {
-              // v0.9.103 长按持续全幅炽烈爆炸，完整覆盖长条与底部按键区的到达交界
+              // v0.9.104 长按持续全幅炽烈爆炸，完整覆盖长条与底部按键区的到达交界
               const nowHoldMs = performance.now();
               const holdF = Math.floor((nowHoldMs / 32) % 7);
               const holdPulse = 0.94 + 0.09 * Math.sin(nowHoldMs * 0.042);
@@ -23856,7 +23854,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
           c.restore();
           continue;
         }
-        // v0.9.103 RM经典 直面板原生高清矢量电青/荧光绿立体光砖（零斜图拉伸畸变）
+        // v0.9.104 RM经典 直面板原生高清矢量电青/荧光绿立体光砖（零斜图拉伸畸变）
         const flatRmRc = isFlatTrack ? Math.min(6.5, Math.max(3.0, nh * 0.30)) : rmRc;
         const gTap = c.createLinearGradient(0, yT2, 0, yB2);
         if (isGoldTile) {
@@ -23902,7 +23900,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
         if (n.type === 'hold') continue;
         c.save();
         const isGoldTile = (n.type === 'slide') || isCtr;
-        // v0.9.103 略增单键纵向饱满度 (+10%) + 贴边深影隔离轮廓 + 加深色深与高反差贴图，高速下落更扎实锐利
+        // v0.9.104 略增单键纵向饱满度 (+10%) + 贴边深影隔离轮廓 + 加深色深与高反差贴图，高速下落更扎实锐利
         const o2H = nh * 1.10;
         const yT2 = p.y - o2H * 0.5, yB2 = p.y + o2H * 0.5;
         const o2TopHW = safeWidthAtY(yT2) * 0.5, o2BotHW = safeWidthAtY(yB2) * 0.5;
@@ -23965,7 +23963,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
         c.beginPath(); c.moveTo(inL_T, yT2); c.lineTo(inR_T, yT2); c.lineTo(inR_B, yB2); c.lineTo(inL_B, yB2); c.closePath();
         const bodyG = c.createLinearGradient(0, yT2, 0, yB2);
         if (isGoldTile) {
-          // v0.9.103 5K 中轨亮金黄琉璃舱（去棕提亮，与原版 o2Atlas 绿/青音符明度统一）
+          // v0.9.104 5K 中轨亮金黄琉璃舱（去棕提亮，与原版 o2Atlas 绿/青音符明度统一）
           bodyG.addColorStop(0, '#fffbeb');
           bodyG.addColorStop(0.16, '#fde047');
           bodyG.addColorStop(0.46, '#d97706');
@@ -24685,7 +24683,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
         c.fillStyle = rg; c.fillText(numStr, 0, 0);
       }
     } else if (id === 'o2jamu') {
-      // v0.9.103 恢复原版紧凑高清金属金连击数尺寸（combo-0..9）
+      // v0.9.104 恢复原版紧凑高清金属金连击数尺寸（combo-0..9）
       if (o2Atlas.ready && o2Atlas.img && O2_ATLAS_RECTS.c0) {
         const dH = Math.max(18, size * 0.78);
         const widths = [];
@@ -24849,7 +24847,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
         }
       }
     } else if (id === 'o2jamu') {
-      // v0.9.103 恢复原版判定贴图紧凑比例（EXCELLENT / GREAT / GOOD / MISS）
+      // v0.9.104 恢复原版判定贴图紧凑比例（EXCELLENT / GREAT / GOOD / MISS）
       const spKey = isPerf ? 'jp' : (isGreat ? 'jg' : (isGood ? 'jd' : 'jm'));
       const jRc = o2Atlas.ready ? O2_ATLAS_RECTS[spKey] : null;
       if (jRc && o2Atlas.img) {
@@ -27699,7 +27697,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
       }
       return;
     }
-    // v0.9.103 电脑端全局键盘导航（W/S 选歌 + Enter 开打 + Esc/P/Backspace 暂停与退出）
+    // v0.9.104 电脑端全局键盘导航（W/S 选歌 + Enter 开打 + Esc/P/Backspace 暂停与退出）
     const activeTag = document.activeElement ? document.activeElement.tagName : '';
     const isTypingInput = (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT');
     const isOverlayOpen = (id) => { const el = document.getElementById(id); return !!(el && el.classList.contains('active')); };
@@ -27871,7 +27869,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     game.lanePressed = lp;
   }
 
-  // ==================== v0.9.103 局内漏键尸检黑匣子诊断引擎 v2 (missDiag) ====================
+  // ==================== v0.9.104 局内漏键尸检黑匣子诊断引擎 v2 (missDiag) ====================
   const DIAG_CAUSE_META = {
     OUT_OF_KEY_ZONE:      { label: '键区外落指', cls: 'c-outzone', color: '#e879f9', bucket: 'OUT_OF_KEY_ZONE', short: '落点超出轨道左右/上下有效键区，或误触屏幕边缘系统带/HUD按钮' },
     FINGER_MERGE_JUMP:    { label: '合点跳变', cls: 'c-jump', color: '#fb923c', bucket: 'MERGE_JUMP', short: '相邻活跃触点向漏键轨发生瞬移/重心回弹或接触面膨胀（双指电容融合）' },
@@ -28462,7 +28460,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
         if (r.miss.lane >= 0 && r.miss.lane < byLane.length) byLane[r.miss.lane]++;
       }
       const lines = [
-        `[PULSE v0.9.103 漏键黑匣子诊断报告 v2]`,
+        `[PULSE v0.9.104 漏键黑匣子诊断报告 v2]`,
         `曲目: ${m.songTitle || '-'} | 模式: ${String(m.mode || '').toUpperCase()} ${String(m.diff || '').toUpperCase()} ${formatLevelTag(m.lv || 1)} | 判定: ${m.judgeLabel || ''} (±${m.perfMs}/${m.greatMs}/${m.goodMs}ms) | Offset: ${m.offsetMs}ms`,
         `视口: ${m.pw}x${m.ph} dpr=${m.dpr} rot=${m.rotated ? 1 : 0} | 键区热区: x=[${m.leftX}..${m.rightX}](spanW=${m.spanW},laneW=${m.laneW}) y=[${m.keyTopY}..${m.keyBotY}] judgeY=${m.judgeY} hitY=${m.hitY}`,
         `核心三类分流: 硬件真丢点(高嫌疑)=${buckets.HARDWARE_DROP} | 合点跳变=${buckets.MERGE_JUMP} | 键区外落指=${buckets.OUT_OF_KEY_ZONE} | Web/系统层=${buckets.WEB_SYSTEM} | 键区内操作/串轨=${buckets.PLAY_OPS} | 全局零信号未确认=${buckets.UNCONFIRMED}`,
@@ -28926,7 +28924,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     const isRm = isRmarkSkin(getActiveSkinId(game.mode));
     const g = getFallingGeom(pw, ph, cols, ls4k, isRm);
     const zm = computeDiagKeyZoneMeta(pw, ph, cols, g);
-    // v0.9.74/v0.9.103: 保持纯垂直等宽分轨手感不变，同时向黑匣子透传未截断坐标与键区热区判定
+    // v0.9.74/v0.9.104: 保持纯垂直等宽分轨手感不变，同时向黑匣子透传未截断坐标与键区热区判定
     const norm = ((pt.x - zm.leftX) / zm.spanW) * cols;
     const lane = clamp(Math.floor(norm), 0, cols - 1);
     const contLane = clamp(norm - 0.5, 0, cols - 1);
@@ -29038,7 +29036,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     }
   }
 
-  // v0.9.103: iPadOS WebKit 零阻塞直通触控引擎（下沉 #gameCanvas + 全 passive:true，彻底消除 window.preventDefault 同步 IPC 队列拥堵）
+  // v0.9.104: iPadOS WebKit 零阻塞直通触控引擎（下沉 #gameCanvas + 全 passive:true，彻底消除 window.preventDefault 同步 IPC 队列拥堵）
   const USE_NATIVE_TOUCH_GAMEPLAY = ('ontouchstart' in window) || (typeof TouchEvent !== 'undefined' && (navigator.maxTouchPoints || 0) > 0);
   let _sawNativeTouchEvent = false;
   if (USE_NATIVE_TOUCH_GAMEPLAY) {
@@ -29176,7 +29174,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
   let lastT = performance.now();
   let lastMenuPaintAt = 0;
   function forceMenuBackdropRepaint() { lastMenuPaintAt = 0; }
-  // v0.9.103 游玩热循环零回流 HUD DOM 缓存 & 视口烘焙背景图缓存
+  // v0.9.104 游玩热循环零回流 HUD DOM 缓存 & 视口烘焙背景图缓存
   const _hudFast = {
     hud: undefined, prog: undefined, o2Prog: undefined, botTime: undefined, score: undefined, botFps: undefined,
     lastSec: -1, lastProgStep: -1, lastO2Step: -1, lastScoreStr: '', lastFps: -1, lastFpsCol: '', lastHudOp: ''
@@ -33100,7 +33098,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
       if (studio.active && studio.song && studio.song.id === song.id && studio.mode === tMode && studio.diff === tDiff) {
         studio.pushUndo();
       }
-      // v0.9.103 写入已有曲目分区时仅更新目标 (mode, diff) 的独立变速表，绝不覆写其他难度的变速表
+      // v0.9.104 写入已有曲目分区时仅更新目标 (mode, diff) 的独立变速表，绝不覆写其他难度的变速表
       if (!song.bpm) song.bpm = bpm;
       const impSp = shiftSpeedPointsByMs(chartImportState.parsed && chartImportState.parsed.speedPoints, impShiftMs);
       setChartSpeedPoints(song, tMode, tDiff, impSp);
@@ -34015,7 +34013,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     azure_pulse: 17
   };
 
-  // v0.9.103 极速粗采样 RMS 能量窗高潮定位（< 3ms，彻底取代主线程全曲 FFT，杜绝大曲包换歌卡死）
+  // v0.9.104 极速粗采样 RMS 能量窗高潮定位（< 3ms，彻底取代主线程全曲 FFT，杜绝大曲包换歌卡死）
   function findFastDropStartSec(buf, bpm, firstBeatOffset) {
     if (!buf || !buf.length || !buf.sampleRate) return null;
     const dur = buf.duration || 0;
@@ -34077,7 +34075,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
       return;
     }
     if (audio.isPreviewing && audio.previewSongId === song.id) return;
-    // v0.9.103 切歌时不再提前掐断旧曲静音，保留连续试听至新曲就绪后再无缝交叉淡入
+    // v0.9.104 切歌时不再提前掐断旧曲静音，保留连续试听至新曲就绪后再无缝交叉淡入
     const myToken = ++previewReqToken;
     const isStale = () => (myToken !== previewReqToken || !settings.previewEnabled || game.phase !== 'MENU' || studio.active);
     const run = async () => {
@@ -36434,7 +36432,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
   onEl('btnSetImportAudio', 'click', () => { setTimeout(() => { const ov = $id('settingsOverlay'); if (ov) ov.classList.remove('active'); }, 60); });
   onEl('btnSetImportChart', 'click', () => { setTimeout(() => { const ov = $id('settingsOverlay'); if (ov) ov.classList.remove('active'); }, 60); });
 
-  // 曲库排序切换（v0.9.103：按当前曲包独立记忆）
+  // 曲库排序切换（v0.9.104：按当前曲包独立记忆）
   onEl('btnSongSort', 'click', () => {
     const pid = getValidActivePackId();
     const cur = getPackSortMode(pid);
@@ -36448,7 +36446,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     const cls = dir >= 0 ? 'anim-flip-next' : 'anim-flip-prev';
     const st = settings.uiStyle || 'poster';
     if (st === 'ink') triggerInkSlashTransition(dir);
-    // v0.9.103 仅动画当前激活主题的可见节点并合并为单次读写，彻底消除切歌瞬间多节点强制回流停帧
+    // v0.9.104 仅动画当前激活主题的可见节点并合并为单次读写，彻底消除切歌瞬间多节点强制回流停帧
     const cardSel = st === 'ink' ? '.ink-brush-hero'
       : (st === 'arcade' ? '.mecha-main-bezel'
         : (st === 'editorial' ? '.ed-art-frame' : '.poster-main-frame'));
@@ -36688,7 +36686,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     settings.bgDim = 100 - vis;
     saveSettings(); syncUI();
   });
-  // v0.9.103 轨道几何：电脑(优先直面板)/竖屏/横屏三档独立，移动端完全不变
+  // v0.9.104 轨道几何：电脑(优先直面板)/竖屏/横屏三档独立，移动端完全不变
   let trackGeoLandscape = false;
   let trackGeoProfile = isTouchDevice() ? 'portrait' : 'desktop';
   function syncTrackGeoUI() {
@@ -37827,7 +37825,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     _packSnapRaf = requestAnimationFrame(tick);
   }
 
-  // 全屏曲包无冲突跟手轮播引擎 v2（v0.9.103：横屏自由顺滑惯性不弹回 + 竖屏精准单卡居中 + 旋转坐标严格对齐）
+  // 全屏曲包无冲突跟手轮播引擎 v2（v0.9.104：横屏自由顺滑惯性不弹回 + 竖屏精准单卡居中 + 旋转坐标严格对齐）
   (() => {
     const strip = document.getElementById('packGalleryGrid');
     if (!strip || strip._packScrollBound) return;
@@ -37990,7 +37988,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     if (ov) ov.classList.remove('active');
   }
 
-  /* ---- 曲包新建 / 编辑弹窗逻辑（v0.9.103：支持包内已选曲目直接上下排序） ---- */
+  /* ---- 曲包新建 / 编辑弹窗逻辑（v0.9.104：支持包内已选曲目直接上下排序） ---- */
   const packEditorState = {
     editId: null,
     pendingCoverDataUrl: null,
@@ -38403,7 +38401,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
 
       const manifest = {
         format: 'pulse_song_pack_v1',
-        version: '0.9.103',
+        version: '0.9.104',
         exportedAt: Date.now(),
         pack: { ...pk, songOrder: songs.map(s => s.id) },
         songs: packSongs,
@@ -39932,7 +39930,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     settings.landscapeFlip = !settings.landscapeFlip; saveSettings(); syncUI(); syncPlayfieldOrientation();
   });
 
-  // v0.9.103 全屏 Esc 冲突三层防护：Keyboard Lock 锁定单按 Esc + 意外退出全屏自动暂停 + P/Backspace 零冲突键
+  // v0.9.104 全屏 Esc 冲突三层防护：Keyboard Lock 锁定单按 Esc + 意外退出全屏自动暂停 + P/Backspace 零冲突键
   let _wasFullscreenActive = !!(document.fullscreenElement || document.webkitFullscreenElement);
   let _escKeyboardLocked = false;
   async function tryLockEscapeInFullscreen() {
@@ -40233,7 +40231,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
 
     const manifest = {
       format: 'pulse_full_backup_v1',
-      version: '0.9.103',
+      version: '0.9.104',
       exportedAt: Date.now(),
       volumeInfo: volumeInfo || null,
       settings: includeCoreArchive ? settings : null,
@@ -43490,7 +43488,7 @@ html[data-menuland="1"] #missDiagOverlay .diag-miss-list { max-height: 175px; }
     }
     _persistedDataRestored = true;
 
-    // v0.9.103: 已移除主界面顶部写谱草稿提示栏；恢复后同步当前曲包排序按钮
+    // v0.9.104: 已移除主界面顶部写谱草稿提示栏；恢复后同步当前曲包排序按钮
     syncSongSortBtnUI();
   }
 
