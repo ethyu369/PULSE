@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='55%25' stop-color='%23e0f2fe'/%3E%3Cstop offset='100%25' stop-color='%23fde047'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='%23060a14'/%3E%3Cpath d='M32 6L54 24L45.5 27.2L32 15.6L15.2 29.8L9 32.2Z' fill='url(%23g)'/%3E%3Cpath d='M32 58L10 40L18.5 36.8L32 48.4L48.8 34.2L55 31.8Z' fill='url(%23g)' opacity='0.88'/%3E%3Cpath d='M6 40.5L58 21.5L54.8 25.4L9.2 42.4Z' fill='url(%23b)'/%3E%3Cpolygon points='32,24 40,32 32,40 24,32' fill='url(%23b)'/%3E%3C/svg%3E">
-<title>PULSE 律动终端 v0.9.144 — 五模式音游与写谱工坊</title>
+<title>PULSE 律动终端 v0.9.146 — 五模式音游与写谱工坊</title>
 <script>(function(){try{if(window.navigator.standalone||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)){document.documentElement.setAttribute('data-standalone','1');}}catch(_){}})();</script>
 <style>
   /* ==================== 1. 主题变量与基础重置 ==================== */
@@ -12018,7 +12018,7 @@
         <div class="dhb-left" id="desktopBrandHome" title="点击返回标题页">
           <span class="dhb-brand-dot" aria-hidden="true"></span>
           <span class="dhb-brand-name">PULSE</span>
-          <span class="dhb-ver-tag">DESKTOP v0.9.144</span>
+          <span class="dhb-ver-tag">DESKTOP v0.9.146</span>
         </div>
         <div class="dhb-center-hints" aria-hidden="true">
           <span class="dhb-hint-item"><span class="dhb-kbd">W</span><span class="dhb-kbd">S</span><span>选曲</span></span>
@@ -13436,7 +13436,7 @@
         </div>
       </div>
 
-      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.144 · GitHub Pages 极速部署版（无灵动岛内录 MP4 + 锁屏听歌）</div>
+      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.146 · GitHub Pages 极速部署版（高速纵连止损 + 宽面板轨缝封顶）</div>
     </div>
   </div>
 
@@ -14732,15 +14732,25 @@
       });
     },
 
-    idbGet(store, key) {
+    idbGet(store, key, timeoutMs = 4500) {
       return new Promise((resolve) => {
         if (!this.db) { resolve(null); return; }
+        let settled = false;
+        const done = (val) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(val);
+        };
+        const timer = setTimeout(() => done(null), timeoutMs);
         try {
           const tx = this.db.transaction(store, 'readonly');
+          tx.onabort = () => done(null);
+          tx.onerror = () => done(null);
           const req = tx.objectStore(store).get(key);
-          req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => resolve(null);
-        } catch (_) { resolve(null); }
+          req.onsuccess = () => done(req.result || null);
+          req.onerror = () => done(null);
+        } catch (_) { done(null); }
       });
     },
 
@@ -14806,7 +14816,16 @@
       return this.idbPut('audio_blobs', { id, fileName, mimeType, arrayBuffer, duration, savedAt: Date.now() });
     },
     async loadAudioBlob(id) {
-      return this.idbGet('audio_blobs', id);
+      let rec = await this.idbGet('audio_blobs', id, 4500);
+      if (!rec && typeof this.init === 'function') {
+        // iPadOS 切后台后 IndexedDB 句柄偶发失效，自动重连一次再读
+        try {
+          this.db = null;
+          await this.init();
+          rec = await this.idbGet('audio_blobs', id, 5000);
+        } catch (_) {}
+      }
+      return rec;
     },
     async deleteAudioBlob(id) {
       return this.idbDelete('audio_blobs', id);
@@ -15636,8 +15655,7 @@
       this.studioSfxGain.connect(this.studioSfxComp);
       this.studioSfxComp.connect(this.masterGain);
       this.masterGain.connect(ctx.destination);
-      this.recDest = (typeof ctx.createMediaStreamDestination === 'function') ? ctx.createMediaStreamDestination() : null;
-      if (this.recDest) this.masterGain.connect(this.recDest);
+      this.recDest = null;
       this.applyVolumes();
       const nb = ctx.createBuffer(1, Math.max(128, Math.floor(ctx.sampleRate * 0.02)), ctx.sampleRate);
       const nd = nb.getChannelData(0);
@@ -15787,19 +15805,40 @@
     async decodeAudioDataSafe(arrayBuffer) {
       if (!arrayBuffer || !arrayBuffer.byteLength) throw new Error('音频数据为空');
       this.ensure(false);
+      const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      // v0.9.145: iPadOS/iOS 主 AudioContext 尚未 running 时，先用 OfflineAudioContext 秒解，避免苦等 9s 超时卡 99%
+      if (OAC && (!this.ctx || this.ctx.state !== 'running')) {
+        try {
+          const offCtx = new OAC(2, 44100, 44100);
+          return await this._decodeOneCtx(offCtx, arrayBuffer, 5500);
+        } catch (_) {}
+      }
       try {
-        return await this._decodeOneCtx(this.ctx, arrayBuffer, 9000);
+        return await this._decodeOneCtx(this.ctx, arrayBuffer, 5500);
       } catch (_) {
-        // iPadOS / iOS Safari 主 AudioContext 处于挂起态时，OfflineAudioContext 仍可稳定完成 MP3 解码
-        const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
         if (OAC) {
           try {
             const offCtx = new OAC(2, 44100, 44100);
-            return await this._decodeOneCtx(offCtx, arrayBuffer, 9000);
+            return await this._decodeOneCtx(offCtx, arrayBuffer, 5500);
           } catch (_) {}
         }
         this.rebuildContext();
-        return await this._decodeOneCtx(this.ctx, arrayBuffer, 9000);
+        return await this._decodeOneCtx(this.ctx, arrayBuffer, 5500);
+      }
+    }
+
+    ensureRecDest() {
+      if (!this.ctx || !this.masterGain) return null;
+      if (this.recDest) return this.recDest;
+      if (typeof this.ctx.createMediaStreamDestination !== 'function') return null;
+      try {
+        this.recDest = this.ctx.createMediaStreamDestination();
+        this.masterGain.connect(this.recDest);
+        return this.recDest;
+      } catch (err) {
+        console.warn('ensureRecDest unavailable:', err);
+        this.recDest = null;
+        return null;
       }
     }
 
@@ -17264,7 +17303,7 @@
       return song.audioBuffer;
     }
     const existingEntry = songAudioPending.get(song.id);
-    if (existingEntry && (Date.now() - existingEntry.startedAt) < 28000) {
+    if (existingEntry && (Date.now() - existingEntry.startedAt) < 10000) {
       return existingEntry.promise;
     }
     song._lastAudioError = '';
@@ -22094,7 +22133,8 @@
     const isTouchPtr = String(ownerId || '').startsWith('ptr:');
     let target = null, bestTime = Infinity, bestAbs = Infinity;
 
-    // 1. v0.9.74 严格遵循「时间最早未判定音符优先」：彻底根治高速纵连/交互段稍微按晚时误吞下一拍、导致前一拍漏掉且下一拍空挥的经典 Bug
+    // 1. v0.9.146 常规遵循「时间最早优先」+ 高速纵连智能止损（防止漏掉1颗后被残留的晚Good窗连环抢吞后续Perfect）
+    const laneCands = [];
     for (const n of game.notes) {
       if (n.judged || n.holding) continue;
       if (isTouchPtr && isMultiKeyMode(game.mode) && n.type === 'flick') continue;
@@ -22104,24 +22144,63 @@
           if (lane < minL || lane > maxL) continue;
         } else if (n.lane !== lane) continue;
       }
-      const abs = Math.abs(nowSong - n.time) / rate;
-      if (abs <= jw.good) {
-        if (n.time < bestTime - 0.004 || (Math.abs(n.time - bestTime) <= 0.004 && abs < bestAbs)) {
-          bestTime = n.time; bestAbs = abs; target = n;
+      const diffN = (nowSong - n.time) / rate;
+      const absN = Math.abs(diffN);
+      if (absN <= jw.good) {
+        laneCands.push({ n, diff: diffN, abs: absN });
+      }
+    }
+    if (laneCands.length) {
+      laneCands.sort((a, b) => (Math.abs(a.n.time - b.n.time) > 0.004) ? (a.n.time - b.n.time) : (a.abs - b.abs));
+      let pickIdx = 0;
+      if (laneCands.length >= 2) {
+        const lateCutoff = Math.max(jw.perf, 0.055);
+        for (let ci = 1; ci < laneCands.length; ci++) {
+          const prevC = laneCands[pickIdx];
+          const curC = laneCands[ci];
+          // 若前一颗已明显晚出 Perfect 窗 (>55ms)，而当前落指正好踩在下一颗的 Perfect 窗内且更近至少 15ms，则止损放生前一颗
+          if (prevC.diff > lateCutoff && curC.abs <= jw.perf && curC.abs < prevC.abs - 0.015) {
+            pickIdx = ci;
+          } else {
+            break;
+          }
+        }
+        for (let si = 0; si < pickIdx; si++) {
+          const skipped = laneCands[si].n;
+          if (!skipped.judged) {
+            skipped.judged = true;
+            const isLongSk = (skipped.type === 'hold' || skipped.type === 'slide') && skipped.dur > 0;
+            const missUnitsSk = isLongSk ? (2 + (skipped.tickTimes ? skipped.tickTimes.length : 0)) : 1;
+            if (typeof missDiag !== 'undefined') missDiag.recordMiss('note', skipped, nowSong, rate);
+            registerMissUnits(missUnitsSk);
+          }
         }
       }
+      target = laneCands[pickIdx].n;
+      bestTime = target.time;
+      bestAbs = laneCands[pickIdx].abs;
     }
 
     let usedAdjRescue = false;
-    // 2. v0.9.74 主轨空挥时的轨缝补救（放宽至 <=0.72 轨宽 & 145ms 窗口，优先更早且更近的相邻轨音符，绝不抢占本轨音符）
+    // 2. v0.9.146 主轨空挥时的轨缝补救（<=0.72 轨宽，且跨过轨缝的补救半径按 30px 物理像素封顶，避免超宽面板误抢邻轨）
     if (!target && isMultiKeyMode(game.mode) && contLane !== null) {
       const adjWin = Math.min(jw.good, 0.145);
+      let maxAdjLaneDist = 0.72;
+      try {
+        const _mAdj = getPlayfieldMetrics();
+        const _colsAdj = getLaneCount(game.mode);
+        const _gAdj = getFallingGeom(_mAdj.pw, _mAdj.ph, _colsAdj, _mAdj.ls4k, isRmarkSkin(getActiveSkinId(game.mode)));
+        const _zmAdj = computeDiagKeyZoneMeta(_mAdj.pw, _mAdj.ph, _colsAdj, _gAdj);
+        if (_zmAdj && _zmAdj.laneW > 0) {
+          maxAdjLaneDist = Math.min(0.72, 0.50 + 30 / _zmAdj.laneW);
+        }
+      } catch (_) {}
       let bestDist = Infinity;
       bestTime = Infinity; bestAbs = Infinity;
       for (const n of game.notes) {
         if (n.judged || n.holding || n.type === 'flick') continue;
         const laneDist = Math.abs(contLane - n.lane);
-        if (laneDist > 0.72) continue;
+        if (laneDist > maxAdjLaneDist) continue;
         const abs = Math.abs(nowSong - n.time) / rate;
         if (abs <= adjWin) {
           if (
@@ -22680,8 +22759,9 @@
     try {
       const vStream = playRec.canvas.captureStream(playRec.fps);
       const tracks = [...vStream.getVideoTracks()];
-      if (audio.recDest && audio.recDest.stream) {
-        for (const at of audio.recDest.stream.getAudioTracks()) tracks.push(at);
+      const recDest = typeof audio.ensureRecDest === 'function' ? audio.ensureRecDest() : audio.recDest;
+      if (recDest && recDest.stream) {
+        for (const at of recDest.stream.getAudioTracks()) tracks.push(at);
       }
       const combined = new MediaStream(tracks);
       const bps = playRec.h >= 1080 || playRec.w >= 1900
@@ -30926,7 +31006,7 @@
         if (r.miss.lane >= 0 && r.miss.lane < byLane.length) byLane[r.miss.lane]++;
       }
       const lines = [
-        `[PULSE v0.9.144 漏键黑匣子诊断报告 v2]`,
+        `[PULSE v0.9.146 漏键黑匣子诊断报告 v2]`,
         `曲目: ${m.songTitle || '-'} | 模式: ${String(m.mode || '').toUpperCase()} ${String(m.diff || '').toUpperCase()} ${formatLevelTag(m.lv || 1)} | 判定: ${m.judgeLabel || ''} (±${m.perfMs}/${m.greatMs}/${m.goodMs}ms) | Offset: ${m.offsetMs}ms`,
         `视口: ${m.pw}x${m.ph} dpr=${m.dpr} rot=${m.rotated ? 1 : 0} | 键区热区: x=[${m.leftX}..${m.rightX}](spanW=${m.spanW},laneW=${m.laneW}) y=[${m.keyTopY}..${m.keyBotY}] judgeY=${m.judgeY} hitY=${m.hitY}`,
         `核心三类分流: 硬件真丢点(高嫌疑)=${buckets.HARDWARE_DROP} | 合点跳变=${buckets.MERGE_JUMP} | 键区外落指=${buckets.OUT_OF_KEY_ZONE} | Web/系统层=${buckets.WEB_SYSTEM} | 键区内操作/串轨=${buckets.PLAY_OPS} | 全局零信号未确认=${buckets.UNCONFIRMED}`,
@@ -44127,7 +44207,7 @@
 
     const manifest = {
       format: 'pulse_song_pack_v1',
-      version: '0.9.144',
+      version: '0.9.146',
       exportedAt: Date.now(),
       pack: { ...pk, songOrder },
       songs: includeCoreManifest ? packSongs : [],
@@ -45011,7 +45091,7 @@
       ? Promise.resolve(song.audioBuffer)
       : Promise.race([
           new Promise(r => setTimeout(r, 260)).then(() => ensureSongAudioBuffer(song)),
-          new Promise((_, rej) => setTimeout(() => rej(new Error('音频加载超时，请检查网络后重试')), 22000))
+          new Promise((_, rej) => setTimeout(() => rej(new Error('音频解码超时，请重新点 PLAY 再试')), 12000))
         ])
     ).then(buf => { decoded = true; return buf; })
      .catch((err) => {
@@ -46556,7 +46636,7 @@
 
     const manifest = {
       format: 'pulse_full_backup_v1',
-      version: '0.9.144',
+      version: '0.9.146',
       exportedAt: Date.now(),
       volumeInfo: volumeInfo || null,
       settings: includeCoreArchive ? settings : null,
