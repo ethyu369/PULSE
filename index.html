@@ -14,7 +14,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='55%25' stop-color='%23e0f2fe'/%3E%3Cstop offset='100%25' stop-color='%23fde047'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='%23060a14'/%3E%3Cpath d='M32 6L54 24L45.5 27.2L32 15.6L15.2 29.8L9 32.2Z' fill='url(%23g)'/%3E%3Cpath d='M32 58L10 40L18.5 36.8L32 48.4L48.8 34.2L55 31.8Z' fill='url(%23g)' opacity='0.88'/%3E%3Cpath d='M6 40.5L58 21.5L54.8 25.4L9.2 42.4Z' fill='url(%23b)'/%3E%3Cpolygon points='32,24 40,32 32,40 24,32' fill='url(%23b)'/%3E%3C/svg%3E">
-<title>PULSE 律动终端 v0.9.134 — 五模式音游与写谱工坊</title>
+<title>PULSE 律动终端 v0.9.135 — 五模式音游与写谱工坊</title>
+<script>(function(){try{if(window.navigator.standalone||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)){document.documentElement.setAttribute('data-standalone','1');}}catch(_){}})();</script>
 <style>
   /* ==================== 1. 主题变量与基础重置 ==================== */
   :root {
@@ -9467,8 +9468,9 @@
   }
 
   /* ---------- iPad 与大屏横版高定比例尺 (data-menuland="1" data-landsize="lg") ---------- */
-  html[data-menuland="1"][data-landsize="lg"] #menuOverlay {
-    padding: max(14px, calc(env(safe-area-inset-top) + 10px)) max(20px, env(safe-area-inset-right)) max(16px, calc(env(safe-area-inset-bottom) + 10px)) max(20px, env(safe-area-inset-left)) !important;
+  html[data-menuland="1"]:not([data-menurot="1"])[data-landsize="lg"] #menuOverlay,
+  html[data-menuland="1"]:not([data-menurot="1"])[data-landsize="lg"][data-uistyle="arcade"] #menuOverlay {
+    padding: max(14px, calc(env(safe-area-inset-top) + 10px)) max(20px, env(safe-area-inset-right)) max(16px, calc(env(safe-area-inset-bottom) + 4px)) max(20px, env(safe-area-inset-left)) !important;
   }
   html[data-menuland="1"][data-landsize="lg"] #menuOverlay .hub-shell {
     max-width: 1440px;
@@ -11581,6 +11583,69 @@
   }
   .la-text-preview.show { display: block; }
 
+  /* ==================== 40. v0.9.135 iPad/iOS 独立 PWA 满屏去黑边修复 (100vh / 100lvh) ==================== */
+  /* iOS/iPadOS 在 standalone + viewport-fit=cover + black-translucent 组合下，height:100% 与 fixed inset:0
+     会被 WebKit 截短约 20~59pt 导致底部露出黑条；在独立 PWA 下改用 100vh / 100lvh 吃满真实物理全屏 */
+  @media (display-mode: standalone) {
+    html, body {
+      width: 100%;
+      height: 100vh !important;
+      height: 100lvh !important;
+      min-height: 100vh !important;
+      min-height: 100lvh !important;
+    }
+    body {
+      position: relative !important;
+      inset: auto !important;
+    }
+    #gameCanvas,
+    #hud,
+    #studioView,
+    #dropOverlay,
+    #loadingOverlay,
+    #titleOverlay,
+    .overlay,
+    .quick-params-backdrop {
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: auto;
+      height: 100vh;
+      height: 100lvh;
+    }
+  }
+  html[data-standalone="1"],
+  html[data-standalone="1"] body {
+    width: 100%;
+    height: 100vh !important;
+    height: 100lvh !important;
+    min-height: 100vh !important;
+    min-height: 100lvh !important;
+  }
+  html[data-standalone="1"] body {
+    position: relative !important;
+    inset: auto !important;
+  }
+  html[data-standalone="1"] #gameCanvas,
+  html[data-standalone="1"] #hud,
+  html[data-standalone="1"] #studioView,
+  html[data-standalone="1"] #dropOverlay,
+  html[data-standalone="1"] #loadingOverlay,
+  html[data-standalone="1"] #titleOverlay,
+  html[data-standalone="1"] .overlay,
+  html[data-standalone="1"] .quick-params-backdrop {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    height: 100vh;
+    height: 100lvh;
+  }
+  /* iPad 游玩底栏文本微抬避让底部白色 Home 横条，黑底无缝延伸至最底边缘 */
+  html[data-standalone="1"] #hud.hud-ipad-lg .hud-bottom-bar {
+    padding-bottom: 6px !important;
+  }
+
 </style>
 </head>
 <body>
@@ -11788,7 +11853,7 @@
         <div class="dhb-left" id="desktopBrandHome" title="点击返回标题页">
           <span class="dhb-brand-dot" aria-hidden="true"></span>
           <span class="dhb-brand-name">PULSE</span>
-          <span class="dhb-ver-tag">DESKTOP v0.9.134</span>
+          <span class="dhb-ver-tag">DESKTOP v0.9.135</span>
         </div>
         <div class="dhb-center-hints" aria-hidden="true">
           <span class="dhb-hint-item"><span class="dhb-kbd">W</span><span class="dhb-kbd">S</span><span>选曲</span></span>
@@ -13168,7 +13233,7 @@
         </div>
       </div>
 
-      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.134 · GitHub Pages 极速部署版（曲名零截断 + 精简体检）</div>
+      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.135 · GitHub Pages 极速部署版（iPad 满屏去黑边 + 曲名零截断）</div>
     </div>
   </div>
 
@@ -19943,13 +20008,23 @@
     return raw;
   }
 
+  function isStandalonePwaEnv() {
+    return !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
+  }
+
   function getVisibleViewportSize() {
+    const isStandalone = isStandalonePwaEnv();
+    if (isStandalone && document.documentElement.getAttribute('data-standalone') !== '1') {
+      document.documentElement.setAttribute('data-standalone', '1');
+    }
     const rect = canvas.getBoundingClientRect();
     let w = Math.round(rect.width) || document.documentElement.clientWidth || window.innerWidth;
     let h = Math.round(rect.height) || document.documentElement.clientHeight || window.innerHeight;
     const tag = document.activeElement ? document.activeElement.tagName : '';
     const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-    if (!isTyping && window.visualViewport && Math.abs((window.visualViewport.scale || 1) - 1) < 0.05) {
+    // v0.9.135: 独立 PWA 无动态浏览器地址栏，且 iOS/iPadOS 下 visualViewport.height 会受 WebKit 状态栏 Bug 少报 20~59pt；
+    // 仅在普通浏览器模式下按 visualViewport 收缩可见尺寸，独立 PWA 直接保留 100lvh 满屏画布尺寸
+    if (!isStandalone && !isTyping && window.visualViewport && Math.abs((window.visualViewport.scale || 1) - 1) < 0.05) {
       const vw = Math.round(window.visualViewport.width);
       const vh = Math.round(window.visualViewport.height);
       if (vw > 0 && vw < w) w = vw;
@@ -30099,7 +30174,7 @@
         if (r.miss.lane >= 0 && r.miss.lane < byLane.length) byLane[r.miss.lane]++;
       }
       const lines = [
-        `[PULSE v0.9.134 漏键黑匣子诊断报告 v2]`,
+        `[PULSE v0.9.135 漏键黑匣子诊断报告 v2]`,
         `曲目: ${m.songTitle || '-'} | 模式: ${String(m.mode || '').toUpperCase()} ${String(m.diff || '').toUpperCase()} ${formatLevelTag(m.lv || 1)} | 判定: ${m.judgeLabel || ''} (±${m.perfMs}/${m.greatMs}/${m.goodMs}ms) | Offset: ${m.offsetMs}ms`,
         `视口: ${m.pw}x${m.ph} dpr=${m.dpr} rot=${m.rotated ? 1 : 0} | 键区热区: x=[${m.leftX}..${m.rightX}](spanW=${m.spanW},laneW=${m.laneW}) y=[${m.keyTopY}..${m.keyBotY}] judgeY=${m.judgeY} hitY=${m.hitY}`,
         `核心三类分流: 硬件真丢点(高嫌疑)=${buckets.HARDWARE_DROP} | 合点跳变=${buckets.MERGE_JUMP} | 键区外落指=${buckets.OUT_OF_KEY_ZONE} | Web/系统层=${buckets.WEB_SYSTEM} | 键区内操作/串轨=${buckets.PLAY_OPS} | 全局零信号未确认=${buckets.UNCONFIRMED}`,
@@ -42803,7 +42878,7 @@
 
     const manifest = {
       format: 'pulse_song_pack_v1',
-      version: '0.9.134',
+      version: '0.9.135',
       exportedAt: Date.now(),
       pack: { ...pk, songOrder },
       songs: includeCoreManifest ? packSongs : [],
@@ -44914,7 +44989,7 @@
 
     const manifest = {
       format: 'pulse_full_backup_v1',
-      version: '0.9.134',
+      version: '0.9.135',
       exportedAt: Date.now(),
       volumeInfo: volumeInfo || null,
       settings: includeCoreArchive ? settings : null,
