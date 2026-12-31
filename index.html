@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='55%25' stop-color='%23e0f2fe'/%3E%3Cstop offset='100%25' stop-color='%23fde047'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='%23060a14'/%3E%3Cpath d='M32 6L54 24L45.5 27.2L32 15.6L15.2 29.8L9 32.2Z' fill='url(%23g)'/%3E%3Cpath d='M32 58L10 40L18.5 36.8L32 48.4L48.8 34.2L55 31.8Z' fill='url(%23g)' opacity='0.88'/%3E%3Cpath d='M6 40.5L58 21.5L54.8 25.4L9.2 42.4Z' fill='url(%23b)'/%3E%3Cpolygon points='32,24 40,32 32,40 24,32' fill='url(%23b)'/%3E%3C/svg%3E">
-<title>PULSE 律动终端 v0.9.146 — 五模式音游与写谱工坊</title>
+<title>PULSE 律动终端 v0.9.148 — 五模式音游与写谱工坊</title>
 <script>(function(){try{if(window.navigator.standalone||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)){document.documentElement.setAttribute('data-standalone','1');}}catch(_){}})();</script>
 <style>
   /* ==================== 1. 主题变量与基础重置 ==================== */
@@ -11614,6 +11614,9 @@
   html.in-play-island #hud .hud-left {
     pointer-events: none !important;
   }
+  html:not(.in-play-island) #gameCanvas {
+    pointer-events: none !important;
+  }
   html.in-play-island #hud .rmark-energy-fill,
   html.in-play-island #hud .o2-pill-fill {
     transition: none !important;
@@ -12018,7 +12021,7 @@
         <div class="dhb-left" id="desktopBrandHome" title="点击返回标题页">
           <span class="dhb-brand-dot" aria-hidden="true"></span>
           <span class="dhb-brand-name">PULSE</span>
-          <span class="dhb-ver-tag">DESKTOP v0.9.146</span>
+          <span class="dhb-ver-tag">DESKTOP v0.9.148</span>
         </div>
         <div class="dhb-center-hints" aria-hidden="true">
           <span class="dhb-hint-item"><span class="dhb-kbd">W</span><span class="dhb-kbd">S</span><span>选曲</span></span>
@@ -13436,7 +13439,7 @@
         </div>
       </div>
 
-      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.146 · GitHub Pages 极速部署版（高速纵连止损 + 宽面板轨缝封顶）</div>
+      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.148 · GitHub Pages 极速部署版（时间戳回溯 + iPad精度强化 + 防按钮死锁）</div>
     </div>
   </div>
 
@@ -20409,7 +20412,7 @@
     const laneCount = getLaneCount(game.mode);
     const isRm = isRmarkSkin(getActiveSkinId(game.mode));
     const g = getFallingGeom(pw, ph, laneCount, ls4k, isRm);
-    const hitW = isRm ? g.widthAtY(g.hitY) : g.bottomW;
+    const hitW = g.widthAtY(g.hitY);
     const ln = clamp(Math.floor(((x - (pw - hitW) / 2) / hitW) * laneCount), 0, laneCount - 1);
     game.laneHitFlash[ln] = { t: nowP, isGreen, big };
     return ln;
@@ -21571,11 +21574,23 @@
     return computeTrackGeometry(w, h, isLandscape4k, Object.assign({}, getTrackGeoSettings(isLandscape4k), { laneCount, isRmark }));
   }
   function screenToPlayfield(clientX, clientY) {
+    let sx = clientX, sy = clientY;
+    if (canvas && W > 0 && H > 0) {
+      const r = canvas.getBoundingClientRect();
+      if (r.width > 1 && r.height > 1) {
+        if (Math.abs(r.left) > 0.5 || Math.abs(r.width - W) > 1.5) {
+          sx = ((clientX - r.left) / r.width) * W;
+        }
+        if (Math.abs(r.top) > 0.5 || Math.abs(r.height - H) > 1.5) {
+          sy = ((clientY - r.top) / r.height) * H;
+        }
+      }
+    }
     const { rotated } = getPlayfieldMetrics();
-    if (!rotated) return { x: clientX, y: clientY };
+    if (!rotated) return { x: sx, y: sy };
     return settings.landscapeFlip
-      ? { x: H - clientY, y: clientX }
-      : { x: clientY, y: W - clientX };
+      ? { x: H - sy, y: sx }
+      : { x: sy, y: W - sx };
   }
 
   function syncHubTopActionsSlot() {
@@ -21695,6 +21710,8 @@
     if (document.documentElement.classList.contains('allow-pinch-reset')) return;
     const t = e.target;
     if (t && (t.id === 'gameCanvas' || t.id === 'studioCanvas' || (t.closest && t.closest('#studioView')))) return;
+    // v0.9.147: 按钮/表单控件永不因 WebKit 残留幽灵触点被 preventDefault 吞掉点击
+    if (t && t.closest && t.closest('button, label.btn, input, select, textarea, .btn, .icon-btn')) return;
     if (typeof game !== 'undefined' && (game.phase === 'PLAYING' || game.phase === 'COUNTDOWN')) return;
     try { e.preventDefault(); } catch (_) {}
   }
@@ -21919,7 +21936,7 @@
     const laneCount = getLaneCount(game.mode);
     const isRm = isRmarkSkin(getActiveSkinId(game.mode));
     const g = getFallingGeom(pw, ph, laneCount, ls4k, isRm);
-    const hitW = isRm ? g.widthAtY(g.hitY) : g.bottomW;
+    const hitW = g.widthAtY(g.hitY);
     return { x: (pw - hitW) / 2 + (clamp(lane, 0, laneCount - 1) + 0.5) * (hitW / laneCount), y: g.hitY };
   }
 
@@ -22125,12 +22142,26 @@
     return true;
   }
 
-  function triggerDown(lane, ownerId, contLane = null) {
+  let _lastJudgeHwTs = -1;
+  let _lastJudgeCallPerf = 0;
+  function triggerDown(lane, ownerId, contLane = null, eTimeStamp = 0) {
     if (game.phase !== 'PLAYING' || settings.auto || game.autoRetrying) return false;
     const rate = game.activeRate || 1.0;
-    const nowSong = getPlayJudgeTime();
-    const jw = getJudgeWindows();
     const isTouchPtr = String(ownerId || '').startsWith('ptr:');
+    let backdateSec = 0;
+    if (isTouchPtr && Number.isFinite(eTimeStamp) && eTimeStamp > 0) {
+      const nowPerf = performance.now();
+      const delayMs = nowPerf - eTimeStamp;
+      const isSameTick = (nowPerf - _lastJudgeCallPerf) < 4;
+      const isReused = (!isSameTick && _lastJudgeHwTs > 0 && Math.abs(eTimeStamp - _lastJudgeHwTs) < 0.5 && delayMs >= 35);
+      if (delayMs > 1 && delayMs <= 80 && !isReused) {
+        backdateSec = delayMs / 1000;
+      }
+      _lastJudgeHwTs = eTimeStamp;
+      _lastJudgeCallPerf = nowPerf;
+    }
+    const nowSong = getPlayJudgeTime() - backdateSec * rate;
+    const jw = getJudgeWindows();
     let target = null, bestTime = Infinity, bestAbs = Infinity;
 
     // 1. v0.9.146 常规遵循「时间最早优先」+ 高速纵连智能止损（防止漏掉1颗后被残留的晚Good窗连环抢吞后续Perfect）
@@ -22983,18 +23014,30 @@
     showToast(`已导出 ${clip.fileName}`, true);
   }
 
+  function resetPlayTouchState() {
+    try {
+      activePointers.clear();
+      heldKeys.clear();
+      if (Array.isArray(game.lanePressed)) game.lanePressed.fill(false);
+      game.singlePressCount = 0;
+    } catch (_) {}
+  }
+
   function pauseGame() {
     if (game.phase === 'COUNTDOWN') {
       cancelCountdown();
+      resetPlayTouchState();
       audio.pause();
       game.phase = 'PAUSED';
       syncPlayIslandMode();
       resetPauseQuitArm();
       syncPauseConsoleUI();
       document.getElementById('pauseOverlay').classList.add('active');
+      requestAnimationFrame(() => flushIosHitTestAfterRotation(false));
       return;
     }
     if (game.phase !== 'PLAYING') return;
+    resetPlayTouchState();
     pausePlayRecorder();
     audio.pause(); game.phase = 'PAUSED';
     syncPlayIslandMode();
@@ -23003,6 +23046,7 @@
     resetPauseQuitArm();
     syncPauseConsoleUI();
     document.getElementById('pauseOverlay').classList.add('active');
+    requestAnimationFrame(() => flushIosHitTestAfterRotation(false));
   }
 
   function resumeCountdown() {
@@ -23278,6 +23322,7 @@
   }
 
   function finishGame() {
+    resetPlayTouchState();
     audio.stop();
     const hadRec = playRec.recording;
     syncResultRecBar(false);
@@ -23412,6 +23457,7 @@
 
     syncPlayfieldOrientation();
     document.getElementById('resultOverlay').classList.add('active');
+    requestAnimationFrame(() => flushIosHitTestAfterRotation(false));
     renderSongList();
 
     audio.playRankStamp(rank);
@@ -24923,19 +24969,23 @@
     const isFlatTrack = trackFlatRatio >= 0.85;
     const flatBlend = clamp((trackFlatRatio - 0.55) / 0.45, 0, 1);
     const vMap = createVisualTimeMapper(song, chartMode, chartDiff, cleanSv);
-    const visMinTime = vMap.timeAtVDelta(judgeTime, -0.14 * travelTime);
+    const jwVis = getJudgeWindows();
+    const tailVisSec = Math.max(0.14 * travelTime, ((jwVis && jwVis.good) || 0.165) * safeRate);
+    const minDistVis = -Math.max(0.14, Math.min(0.45, tailVisSec / Math.max(0.01, travelTime)));
+    const visMinTime = vMap.timeAtVDelta(judgeTime, -tailVisSec);
     const visMaxTime = vMap.timeAtVDelta(judgeTime, travelTime);
 
     const proj = (dt) => {
-      const dist = clamp(dt / travelTime, -0.14, 1.04);
+      const dist = clamp(dt / travelTime, minDistVis, 1.04);
       let norm;
       if (isLinearCurve) {
         norm = 1 - dist;
       } else {
-        const p = zNear / (zNear + dist * depthF);
+        const denom = Math.max(0.25, zNear + dist * depthF);
+        const p = zNear / denom;
         norm = (p - minP) / (1 - minP);
       }
-      const y = topY + norm * (hitY - topY);
+      const y = Math.min(h + 60, topY + norm * (hitY - topY));
       const ww = widthAtY(y);
       return { y, halfW: ww / 2, scale: ww / hitW };
     };
@@ -25908,7 +25958,7 @@
       const endT = isLong ? (n.time + n.dur) : n.time;
       if (endT < visMinTime || n.time > visMaxTime) continue;
       const dtH = vMap.vDelta(n.time, judgeTime), dtT = isLong ? vMap.vDelta(endT, judgeTime) : dtH;
-      if (dtT < -0.14 * travelTime || dtH > travelTime) continue;
+      if (dtT < -tailVisSec || dtH > travelTime) continue;
       const ln = clamp(n.lane || 0, 0, laneCount - 1);
       const k = Math.round(n.time * 1000);
       if (!tMap.has(k)) tMap.set(k, []); tMap.get(k).push(ln);
@@ -31006,7 +31056,7 @@
         if (r.miss.lane >= 0 && r.miss.lane < byLane.length) byLane[r.miss.lane]++;
       }
       const lines = [
-        `[PULSE v0.9.146 漏键黑匣子诊断报告 v2]`,
+        `[PULSE v0.9.148 漏键黑匣子诊断报告 v2]`,
         `曲目: ${m.songTitle || '-'} | 模式: ${String(m.mode || '').toUpperCase()} ${String(m.diff || '').toUpperCase()} ${formatLevelTag(m.lv || 1)} | 判定: ${m.judgeLabel || ''} (±${m.perfMs}/${m.greatMs}/${m.goodMs}ms) | Offset: ${m.offsetMs}ms`,
         `视口: ${m.pw}x${m.ph} dpr=${m.dpr} rot=${m.rotated ? 1 : 0} | 键区热区: x=[${m.leftX}..${m.rightX}](spanW=${m.spanW},laneW=${m.laneW}) y=[${m.keyTopY}..${m.keyBotY}] judgeY=${m.judgeY} hitY=${m.hitY}`,
         `核心三类分流: 硬件真丢点(高嫌疑)=${buckets.HARDWARE_DROP} | 合点跳变=${buckets.MERGE_JUMP} | 键区外落指=${buckets.OUT_OF_KEY_ZONE} | Web/系统层=${buckets.WEB_SYSTEM} | 键区内操作/串轨=${buckets.PLAY_OPS} | 全局零信号未确认=${buckets.UNCONFIRMED}`,
@@ -31470,8 +31520,17 @@
     const isRm = isRmarkSkin(getActiveSkinId(game.mode));
     const g = getFallingGeom(pw, ph, cols, ls4k, isRm);
     const zm = computeDiagKeyZoneMeta(pw, ph, cols, g);
-    // v0.9.74/v0.9.119: 保持纯垂直等宽分轨手感不变，同时向黑匣子透传未截断坐标与键区热区判定
-    const norm = ((pt.x - zm.leftX) / zm.spanW) * cols;
+    // v0.9.148: 手机端与按键区下半部 100% 保持纯垂直分轨；仅限 iPad 大横屏且落指上漂至 hitY 以上时按对应高度的透视轨宽连续切轨
+    let effSpanW = zm.spanW;
+    let effLeftX = zm.leftX;
+    const isIpadLargePlay = ls4k && pw >= 860 && ph >= 580 && isTouchDevice();
+    if (isIpadLargePlay && pt.y < g.hitY && g.topW < g.bottomW * 0.96) {
+      const minTrackY = g.topY + (g.judgeY - g.topY) * 0.35;
+      const effY = clamp(pt.y, minTrackY, g.hitY);
+      effSpanW = Math.max(1, g.widthAtY(effY));
+      effLeftX = (pw - effSpanW) * 0.5;
+    }
+    const norm = ((pt.x - effLeftX) / effSpanW) * cols;
     const lane = clamp(Math.floor(norm), 0, cols - 1);
     const contLane = clamp(norm - 0.5, 0, cols - 1);
     const zoneInfo = classifyTouchPointZone(pt, clientX, clientY, zm, cols, norm, '');
@@ -31502,7 +31561,7 @@
       const _z1 = classifyTouchPointZone(_pt1, clientX, clientY, _zm1, 1, 0.5, '');
       activePointers.set(pid, { lane: 0, contLane: 0, pt: _pt1, downAt });
       game.singlePressCount++;
-      const hitKind = triggerDown(0, 'ptr:' + pid);
+      const hitKind = triggerDown(0, 'ptr:' + pid, null, eTimeStamp);
       recordTouchDebugDot(_pt1, 0, hitKind);
       missDiag.recordStart(pid, _pt1, 0, 0, hitKind, diagSrc, eTimeStamp, touchCount || activePointers.size, _z1, rx, ry);
     } else if (game.mode === '2k') {
@@ -31515,7 +31574,7 @@
       const _z2 = classifyTouchPointZone(_pt, clientX, clientY, _zm, 2, _norm, '');
       activePointers.set(pid, { lane, contLane, pt: _pt, downAt });
       syncLanePressedFromInputs();
-      const hitKind = triggerDown(lane, 'ptr:' + pid, contLane);
+      const hitKind = triggerDown(lane, 'ptr:' + pid, contLane, eTimeStamp);
       recordTouchDebugDot(_pt, lane, hitKind);
       missDiag.recordStart(pid, _pt, lane, contLane, hitKind, diagSrc, eTimeStamp, touchCount || activePointers.size, _z2, rx, ry);
     } else {
@@ -31523,7 +31582,7 @@
       const ptrObj = { lane, contLane, pt, downAt, startX: pt.x, startLane: lane, lastX: pt.x, lastY: pt.y, swipeDx: 0, lastTapAt: 0, lastFlickAt: 0 };
       activePointers.set(pid, ptrObj);
       syncLanePressedFromInputs();
-      const hitKind = triggerDown(lane, 'ptr:' + pid, contLane);
+      const hitKind = triggerDown(lane, 'ptr:' + pid, contLane, eTimeStamp);
       recordTouchDebugDot(pt, lane, hitKind);
       missDiag.recordStart(pid, pt, lane, contLane, hitKind, diagSrc, eTimeStamp, touchCount || activePointers.size, zoneInfo, rx, ry);
       if (hitKind === 'tap' || hitKind === 'hold') {
@@ -31669,6 +31728,107 @@
       if (game.phase !== 'PLAYING' || e.pointerType !== 'touch') return;
       missDiag.recordCancel('pointercancel', 1, activePointers.size);
     }, { passive: true });
+
+    // v0.9.147: iPadOS WebKit 幽灵触点导致 click 合成器死锁的直通兜底（只作用于局内暂停与结算/暂停/诊断弹窗按钮，零影响手机端滚动与游玩）
+    const _DEADLOCK_UI_SCOPE = '#hud, #pauseOverlay, #resultOverlay, #missDiagOverlay, #recExportOverlay, #confirmOverlay';
+    const _fastTapTracks = new Map();
+    const _resolveDeadlockBtn = (node) => {
+      if (!node || !node.closest) return null;
+      const btn = node.closest('button, label.btn, .btn, .icon-btn');
+      if (!btn || btn.disabled) return null;
+      const scope = btn.closest(_DEADLOCK_UI_SCOPE);
+      if (!scope) return null;
+      if (scope.classList.contains('overlay') && !scope.classList.contains('active')) return null;
+      return btn;
+    };
+    const _fireFastTapClick = (btn, immediate) => {
+      if (!btn || btn.disabled || !btn.isConnected) return;
+      const now = performance.now();
+      if (btn._pulseLastClickAt && (now - btn._pulseLastClickAt) < 360) return;
+      const trigger = () => {
+        if (!btn.isConnected || btn.disabled) return;
+        const tNow = performance.now();
+        if (btn._pulseLastClickAt && (tNow - btn._pulseLastClickAt) < 360) return;
+        btn._pulseLastClickAt = tNow;
+        btn._pulseFastTapSuppressedUntil = tNow + 420;
+        try { btn.click(); } catch (_) {}
+      };
+      if (immediate) {
+        trigger();
+      } else {
+        setTimeout(trigger, 75);
+      }
+    };
+    document.addEventListener('click', (e) => {
+      const btn = _resolveDeadlockBtn(e.target);
+      if (!btn) return;
+      const now = performance.now();
+      // 若刚由直通兜底触发过合成 click，则吞掉随后姗姗来迟的原生 click，避免双触发
+      if (e.isTrusted && btn._pulseFastTapSuppressedUntil && now < btn._pulseFastTapSuppressedUntil) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        return;
+      }
+      if (e.isTrusted) btn._pulseLastClickAt = now;
+    }, true);
+
+    document.addEventListener('touchstart', (e) => {
+      if (!e.changedTouches) return;
+      const now = performance.now();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        const btn = _resolveDeadlockBtn(t.target);
+        if (!btn) continue;
+        _fastTapTracks.set('t_' + t.identifier, { btn, x: t.clientX, y: t.clientY, t0: now });
+      }
+    }, { capture: true, passive: true });
+
+    document.addEventListener('touchend', (e) => {
+      if (!e.changedTouches) return;
+      const now = performance.now();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        const key = 't_' + t.identifier;
+        const rec = _fastTapTracks.get(key);
+        _fastTapTracks.delete(key);
+        if (!rec) continue;
+        if ((now - rec.t0) > 750) continue;
+        if (Math.hypot(t.clientX - rec.x, t.clientY - rec.y) > 24) continue;
+        const isHudPause = rec.btn.id === 'btnPause' || rec.btn.id === 'btnBackToStudioHud';
+        _fireFastTapClick(rec.btn, isHudPause);
+      }
+    }, { capture: true, passive: true });
+
+    document.addEventListener('touchcancel', (e) => {
+      if (!e.changedTouches) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        _fastTapTracks.delete('t_' + e.changedTouches[i].identifier);
+      }
+    }, { capture: true, passive: true });
+
+    document.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch') return;
+      const btn = _resolveDeadlockBtn(e.target);
+      if (!btn) return;
+      _fastTapTracks.set('p_' + e.pointerId, { btn, x: e.clientX, y: e.clientY, t0: performance.now() });
+    }, { capture: true, passive: true });
+
+    document.addEventListener('pointerup', (e) => {
+      if (e.pointerType !== 'touch') return;
+      const key = 'p_' + e.pointerId;
+      const rec = _fastTapTracks.get(key);
+      _fastTapTracks.delete(key);
+      if (!rec) return;
+      if ((performance.now() - rec.t0) > 750) return;
+      if (Math.hypot(e.clientX - rec.x, e.clientY - rec.y) > 24) return;
+      const isHudPause = rec.btn.id === 'btnPause' || rec.btn.id === 'btnBackToStudioHud';
+      _fireFastTapClick(rec.btn, isHudPause);
+    }, { capture: true, passive: true });
+
+    window.addEventListener('blur', resetPlayTouchState);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') resetPlayTouchState();
+    });
   }
 
   window.addEventListener('pointerdown', (e) => {
@@ -41843,6 +42003,7 @@
 
   function hideAllOverlays() { document.querySelectorAll('.overlay').forEach(o => o.classList.remove('active')); }
   function returnToMenu() {
+    resetPlayTouchState();
     stopPlayRecorder(false);
     audio.setListenBand('full');
     cancelCountdown();
@@ -44207,7 +44368,7 @@
 
     const manifest = {
       format: 'pulse_song_pack_v1',
-      version: '0.9.146',
+      version: '0.9.148',
       exportedAt: Date.now(),
       pack: { ...pk, songOrder },
       songs: includeCoreManifest ? packSongs : [],
@@ -46636,7 +46797,7 @@
 
     const manifest = {
       format: 'pulse_full_backup_v1',
-      version: '0.9.146',
+      version: '0.9.148',
       exportedAt: Date.now(),
       volumeInfo: volumeInfo || null,
       settings: includeCoreArchive ? settings : null,
