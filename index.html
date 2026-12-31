@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='55%25' stop-color='%23e0f2fe'/%3E%3Cstop offset='100%25' stop-color='%23fde047'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='%23060a14'/%3E%3Cpath d='M32 6L54 24L45.5 27.2L32 15.6L15.2 29.8L9 32.2Z' fill='url(%23g)'/%3E%3Cpath d='M32 58L10 40L18.5 36.8L32 48.4L48.8 34.2L55 31.8Z' fill='url(%23g)' opacity='0.88'/%3E%3Cpath d='M6 40.5L58 21.5L54.8 25.4L9.2 42.4Z' fill='url(%23b)'/%3E%3Cpolygon points='32,24 40,32 32,40 24,32' fill='url(%23b)'/%3E%3C/svg%3E">
-<title>PULSE 律动终端 v0.9.148 — 五模式音游与写谱工坊</title>
+<title>PULSE 律动终端 v0.9.149 — 五模式音游与写谱工坊</title>
 <script>(function(){try{if(window.navigator.standalone||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)){document.documentElement.setAttribute('data-standalone','1');}}catch(_){}})();</script>
 <style>
   /* ==================== 1. 主题变量与基础重置 ==================== */
@@ -12021,7 +12021,7 @@
         <div class="dhb-left" id="desktopBrandHome" title="点击返回标题页">
           <span class="dhb-brand-dot" aria-hidden="true"></span>
           <span class="dhb-brand-name">PULSE</span>
-          <span class="dhb-ver-tag">DESKTOP v0.9.148</span>
+          <span class="dhb-ver-tag">DESKTOP v0.9.149</span>
         </div>
         <div class="dhb-center-hints" aria-hidden="true">
           <span class="dhb-hint-item"><span class="dhb-kbd">W</span><span class="dhb-kbd">S</span><span>选曲</span></span>
@@ -13439,7 +13439,7 @@
         </div>
       </div>
 
-      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.148 · GitHub Pages 极速部署版（时间戳回溯 + iPad精度强化 + 防按钮死锁）</div>
+      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.149 · GitHub Pages 极速部署版（仅限iPad防双击吞点 + Pointer补漏 + 120ms回溯）</div>
     </div>
   </div>
 
@@ -22154,7 +22154,7 @@
       const delayMs = nowPerf - eTimeStamp;
       const isSameTick = (nowPerf - _lastJudgeCallPerf) < 4;
       const isReused = (!isSameTick && _lastJudgeHwTs > 0 && Math.abs(eTimeStamp - _lastJudgeHwTs) < 0.5 && delayMs >= 35);
-      if (delayMs > 1 && delayMs <= 80 && !isReused) {
+      if (delayMs > 1 && delayMs <= 120 && !isReused) {
         backdateSec = delayMs / 1000;
       }
       _lastJudgeHwTs = eTimeStamp;
@@ -23014,8 +23014,10 @@
     showToast(`已导出 ${clip.fileName}`, true);
   }
 
+  let _clearIpadPtrPending = null;
   function resetPlayTouchState() {
     try {
+      if (typeof _clearIpadPtrPending === 'function') _clearIpadPtrPending();
       activePointers.clear();
       heldKeys.clear();
       if (Array.isArray(game.lanePressed)) game.lanePressed.fill(false);
@@ -30609,7 +30611,8 @@
       const dispDelay = isBatchReuse ? 0 : rawDispDelay;
       const z = zoneInfo || { zoneType: 'IN_KEY_ZONE', subLabel: '键区内', isOutOfZone: false, inEdgeGuard: false, edgeDist: 999, outX: 0, outY: 0, rawContLane: Number(contLane.toFixed(3)) };
       if (src !== 'ptr_obs') {
-        this.stats.touchStarts++;
+        if (src === 'ptr_recover') this.stats.pointerDowns++;
+        else this.stats.touchStarts++;
         if (src === 'diff' || src === 'move_diff') this.stats.diffRecovers++;
         if (z.isOutOfZone) this.stats.outOfZoneStarts++;
         if (touchCount > this.stats.maxTouches) this.stats.maxTouches = touchCount;
@@ -31056,7 +31059,7 @@
         if (r.miss.lane >= 0 && r.miss.lane < byLane.length) byLane[r.miss.lane]++;
       }
       const lines = [
-        `[PULSE v0.9.148 漏键黑匣子诊断报告 v2]`,
+        `[PULSE v0.9.149 漏键黑匣子诊断报告 v2]`,
         `曲目: ${m.songTitle || '-'} | 模式: ${String(m.mode || '').toUpperCase()} ${String(m.diff || '').toUpperCase()} ${formatLevelTag(m.lv || 1)} | 判定: ${m.judgeLabel || ''} (±${m.perfMs}/${m.greatMs}/${m.goodMs}ms) | Offset: ${m.offsetMs}ms`,
         `视口: ${m.pw}x${m.ph} dpr=${m.dpr} rot=${m.rotated ? 1 : 0} | 键区热区: x=[${m.leftX}..${m.rightX}](spanW=${m.spanW},laneW=${m.laneW}) y=[${m.keyTopY}..${m.keyBotY}] judgeY=${m.judgeY} hitY=${m.hitY}`,
         `核心三类分流: 硬件真丢点(高嫌疑)=${buckets.HARDWARE_DROP} | 合点跳变=${buckets.MERGE_JUMP} | 键区外落指=${buckets.OUT_OF_KEY_ZONE} | Web/系统层=${buckets.WEB_SYSTEM} | 键区内操作/串轨=${buckets.PLAY_OPS} | 全局零信号未确认=${buckets.UNCONFIRMED}`,
@@ -31641,8 +31644,12 @@
     }
   }
 
-  // v0.9.119: iPadOS WebKit 零阻塞直通触控引擎（下沉 #gameCanvas + 全 passive:true，彻底消除 window.preventDefault 同步 IPC 队列拥堵）
+  // v0.9.119/v0.9.149: 手机端保持零阻塞 passive:true 100% 原样；仅限 iPad 开启 touchstart preventDefault 防 WebKit 双击吞点 + pointerdown 补漏通道
   const USE_NATIVE_TOUCH_GAMEPLAY = ('ontouchstart' in window) || (typeof TouchEvent !== 'undefined' && (navigator.maxTouchPoints || 0) > 0);
+  const IS_IPAD_TOUCH_DEVICE = USE_NATIVE_TOUCH_GAMEPLAY && (
+    /iPad/i.test(navigator.userAgent || '') ||
+    (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1)
+  );
   let _sawNativeTouchEvent = false;
   if (USE_NATIVE_TOUCH_GAMEPLAY) {
     const playSurface = document.getElementById('gameCanvas') || window;
@@ -31662,17 +31669,65 @@
       for (const k of stale) handlePlayPointerEnd(k);
     };
 
-    // 仅在 #gameCanvas 上使用 passive:true 监听，依赖 touch-action:none 阻止滚动，零 UIProcess<->WebContent 同步阻塞
+    // v0.9.149: 仅限 iPad 的双总线去重与 pointerdown 补漏状态（手机端完全不分配、不运行）
+    const _ipadRecentTouchStarts = [];
+    const _ipadRecentPtrRecovers = [];
+    const _ipadPendingPtrDowns = new Map();
+    const _pruneRecent = (arr, nowP, winMs) => {
+      while (arr.length && (nowP - arr[0].t) > winMs) arr.shift();
+    };
+    const _consumeNear = (arr, x, y, nowP, winMs, distPx) => {
+      _pruneRecent(arr, nowP, winMs);
+      for (let i = arr.length - 1; i >= 0; i--) {
+        if (Math.hypot(arr[i].x - x, arr[i].y - y) <= distPx) {
+          arr.splice(i, 1);
+          return true;
+        }
+      }
+      return false;
+    };
+    if (IS_IPAD_TOUCH_DEVICE) {
+      _clearIpadPtrPending = () => {
+        for (const rec of _ipadPendingPtrDowns.values()) {
+          if (rec && rec.timer) clearTimeout(rec.timer);
+        }
+        _ipadPendingPtrDowns.clear();
+        _ipadRecentTouchStarts.length = 0;
+        _ipadRecentPtrRecovers.length = 0;
+      };
+    }
+
+    // 手机端维持 passive:true 零改动；仅限 iPad 使用 passive:false + preventDefault 截断 WebKit 内核同点双击吞点
     playSurface.addEventListener('touchstart', (e) => {
       _sawNativeTouchEvent = true;
       if (game.phase !== 'PLAYING') return;
+      if (IS_IPAD_TOUCH_DEVICE && e.cancelable) {
+        try { e.preventDefault(); } catch (_) {}
+      }
       reconcileActiveTouches(e.touches);
       const seenNow = new Set();
       const tc = e.touches ? e.touches.length : 1;
+      const nowPerf = IS_IPAD_TOUCH_DEVICE ? performance.now() : 0;
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
         const pid = 't_' + t.identifier;
         seenNow.add(pid);
+        if (IS_IPAD_TOUCH_DEVICE) {
+          // 取消同坐标尚未触发的 pointerdown 补漏计时器
+          for (const [pk, prec] of _ipadPendingPtrDowns.entries()) {
+            if (Math.hypot(prec.x - t.clientX, prec.y - t.clientY) <= 32) {
+              if (prec.timer) clearTimeout(prec.timer);
+              _ipadPendingPtrDowns.delete(pk);
+              break;
+            }
+          }
+          // 若该次触控已被 pointerdown 补漏提前接管，则跳过避免双判
+          if (_consumeNear(_ipadRecentPtrRecovers, t.clientX, t.clientY, nowPerf, 36, 32)) {
+            continue;
+          }
+          _pruneRecent(_ipadRecentTouchStarts, nowPerf, 40);
+          _ipadRecentTouchStarts.push({ x: t.clientX, y: t.clientY, t: nowPerf });
+        }
         handlePlayPointerStart(pid, t.clientX, t.clientY, 'changed', e.timeStamp, tc, t);
       }
       for (let i = 0; i < e.touches.length; i++) {
@@ -31681,7 +31736,54 @@
         if (seenNow.has(pid) || activePointers.has(pid)) continue;
         handlePlayPointerStart(pid, t.clientX, t.clientY, 'diff', e.timeStamp, tc, t);
       }
-    }, { passive: true });
+    }, { passive: !IS_IPAD_TOUCH_DEVICE });
+
+    // v0.9.149: 仅限 iPad 的 pointerdown 补漏通道（8ms 等待 touchstart；未报出时立即接管并通过 e.timeStamp 零延迟回溯）
+    if (IS_IPAD_TOUCH_DEVICE) {
+      playSurface.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'touch' || game.phase !== 'PLAYING') return;
+        const nowPerf = performance.now();
+        if (_consumeNear(_ipadRecentTouchStarts, e.clientX, e.clientY, nowPerf, 32, 32)) return;
+        const pKey = e.pointerId;
+        const prev = _ipadPendingPtrDowns.get(pKey);
+        if (prev && prev.timer) clearTimeout(prev.timer);
+        const rec = {
+          pid: pKey, x: e.clientX, y: e.clientY, ts: e.timeStamp,
+          w: e.width || 0, h: e.height || 0, ended: false, timer: null
+        };
+        rec.timer = setTimeout(() => {
+          _ipadPendingPtrDowns.delete(pKey);
+          if (game.phase !== 'PLAYING') return;
+          const firePerf = performance.now();
+          if (_consumeNear(_ipadRecentTouchStarts, rec.x, rec.y, firePerf, 36, 32)) return;
+          _pruneRecent(_ipadRecentPtrRecovers, firePerf, 40);
+          _ipadRecentPtrRecovers.push({ x: rec.x, y: rec.y, t: firePerf });
+          const ptrPid = 'p_' + rec.pid;
+          const tcNow = activePointers.size + 1;
+          handlePlayPointerStart(ptrPid, rec.x, rec.y, 'ptr_recover', rec.ts, tcNow, { width: rec.w, height: rec.h });
+          if (rec.ended) handlePlayPointerEnd(ptrPid);
+        }, 8);
+        _ipadPendingPtrDowns.set(pKey, rec);
+      }, { passive: true });
+
+      playSurface.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'touch' || game.phase !== 'PLAYING') return;
+        const ptrPid = 'p_' + e.pointerId;
+        if (activePointers.has(ptrPid)) {
+          handlePlayPointerMove(ptrPid, e.clientX, e.clientY, e);
+        }
+      }, { passive: true });
+
+      const onIpadFallbackPtrEnd = (e) => {
+        if (e.pointerType !== 'touch') return;
+        const rec = _ipadPendingPtrDowns.get(e.pointerId);
+        if (rec) rec.ended = true;
+        const ptrPid = 'p_' + e.pointerId;
+        if (activePointers.has(ptrPid)) handlePlayPointerEnd(ptrPid);
+      };
+      playSurface.addEventListener('pointerup', onIpadFallbackPtrEnd, { passive: true });
+      playSurface.addEventListener('pointercancel', onIpadFallbackPtrEnd, { passive: true });
+    }
 
     playSurface.addEventListener('touchmove', (e) => {
       if (game.phase !== 'PLAYING') return;
@@ -44368,7 +44470,7 @@
 
     const manifest = {
       format: 'pulse_song_pack_v1',
-      version: '0.9.148',
+      version: '0.9.149',
       exportedAt: Date.now(),
       pack: { ...pk, songOrder },
       songs: includeCoreManifest ? packSongs : [],
@@ -46797,7 +46899,7 @@
 
     const manifest = {
       format: 'pulse_full_backup_v1',
-      version: '0.9.148',
+      version: '0.9.149',
       exportedAt: Date.now(),
       volumeInfo: volumeInfo || null,
       settings: includeCoreArchive ? settings : null,
