@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='55%25' stop-color='%23e0f2fe'/%3E%3Cstop offset='100%25' stop-color='%23fde047'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='%23060a14'/%3E%3Cpath d='M32 6L54 24L45.5 27.2L32 15.6L15.2 29.8L9 32.2Z' fill='url(%23g)'/%3E%3Cpath d='M32 58L10 40L18.5 36.8L32 48.4L48.8 34.2L55 31.8Z' fill='url(%23g)' opacity='0.88'/%3E%3Cpath d='M6 40.5L58 21.5L54.8 25.4L9.2 42.4Z' fill='url(%23b)'/%3E%3Cpolygon points='32,24 40,32 32,40 24,32' fill='url(%23b)'/%3E%3C/svg%3E">
-<title>PULSE 律动终端 v0.9.153 — 五模式音游与写谱工坊</title>
+<title>PULSE 律动终端 v0.9.155 — 五模式音游与写谱工坊</title>
 <script>(function(){try{if(window.navigator.standalone||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)){document.documentElement.setAttribute('data-standalone','1');}}catch(_){}})();</script>
 <style>
   /* ==================== 1. 主题变量与基础重置 ==================== */
@@ -12060,7 +12060,7 @@
         <div class="dhb-left" id="desktopBrandHome" title="点击返回标题页">
           <span class="dhb-brand-dot" aria-hidden="true"></span>
           <span class="dhb-brand-name">PULSE</span>
-          <span class="dhb-ver-tag">DESKTOP v0.9.153</span>
+          <span class="dhb-ver-tag">DESKTOP v0.9.155</span>
         </div>
         <div class="dhb-center-hints" aria-hidden="true">
           <span class="dhb-hint-item"><span class="dhb-kbd">W</span><span class="dhb-kbd">S</span><span>选曲</span></span>
@@ -15650,7 +15650,7 @@
     if (_pulseSfxLoadPromise) return _pulseSfxLoadPromise;
     if (!force && _pulseSfxLastFailAt && (Date.now() - _pulseSfxLastFailAt) < 4000) return Promise.resolve(null);
     _pulseSfxLoadPromise = fetchWithTimeoutRetry(PULSE_SFX_PCM_URL, { timeoutMs: 22000, retries: 2, responseType: 'arrayBuffer', minBytes: 1024, expectBinary: true })
-      .then((ab) => { _pulseSfxRawInt16 = new Int16Array(ab); _pulseSfxLastFailAt = 0; return _pulseSfxRawInt16; })
+      .then((ab) => { _pulseSfxRawInt16 = new Int16Array(ab); _pulseSfxLastFailAt = 0; try { if (typeof ensureNativeHitsoundsInit === 'function') ensureNativeHitsoundsInit(); } catch (_) {} return _pulseSfxRawInt16; })
       .catch(() => { _pulseSfxLastFailAt = Date.now(); _pulseSfxLoadPromise = null; return null; });
     return _pulseSfxLoadPromise;
   }
@@ -16606,7 +16606,13 @@
 
         if (isStudio) {
           const stKey = isFlick ? 'modern_flick' : (isHeavy ? 'studio_heavy' : 'studio_tap');
-          this._playSfxSample(stKey, { gain: isHeavy ? 0.98 : 0.86, dest });
+          const stG = isHeavy ? 0.98 : 0.86;
+          if (typeof tryPlayNativeHitsound === 'function') {
+            const sv = clamp(Number(settings.volStudioSfx ?? 1.8), 0, 3.0);
+            const eff = clamp((settings.volMaster ?? 0.9) * sv * 0.62 * stG, 0, 1.5);
+            if (tryPlayNativeHitsound(stKey, eff)) return;
+          }
+          this._playSfxSample(stKey, { gain: stG, dest });
           return;
         }
 
@@ -16625,6 +16631,11 @@
         } else {
           sampleKey = isFlick ? 'modern_flick' : (isHeavy ? 'modern_heavy' : 'modern_tap');
           g = isHeavy ? 1.24 : 1.10;
+        }
+        if (typeof tryPlayNativeHitsound === 'function') {
+          const hitVol = clamp(Number(settings.volSfx ?? 1.35), 0, 2.0);
+          const eff = clamp((settings.volMaster ?? 0.9) * hitVol * 0.72 * g, 0, 1.5);
+          if (tryPlayNativeHitsound(sampleKey, eff)) return;
         }
         this._playSfxSample(sampleKey, { gain: g, dest });
       } catch (err) {
@@ -21829,9 +21840,114 @@
   let _nativeBridgeActive = false;
   let _nativeLastSentActive = null;
   let _nativeLastSentRectsKey = '';
+  let _nativeLastKeepAwake = null;
+  let _nativeHitsoundInitSent = false;
+
+  const NATIVE_HITSOUND_KEYS = [
+    'modern_tap','modern_heavy','modern_flick',
+    'arcade_tap','arcade_heavy','arcade_flick',
+    'taiko_don','taiko_heavy','taiko_ka',
+    'pro_tap','pro_heavy','pro_flick',
+    'studio_tap','studio_heavy'
+  ];
+
+  function _uint8ToBase64(u8) {
+    let bin = '';
+    const step = 0x8000;
+    for (let i = 0; i < u8.length; i += step) {
+      bin += String.fromCharCode.apply(null, u8.subarray(i, Math.min(i + step, u8.length)));
+    }
+    return btoa(bin);
+  }
+
+  function ensureNativeHitsoundsInit() {
+    if (!HAS_NATIVE_SHELL_BRIDGE || _nativeHitsoundInitSent) return;
+    const raw = (typeof getPulseSfxRawInt16 === 'function') ? getPulseSfxRawInt16() : null;
+    if (!raw || !raw.length) return;
+    try {
+      const manifest = {};
+      let maxEnd = 0;
+      for (const k of NATIVE_HITSOUND_KEYS) {
+        const pair = PULSE_SFX_MANIFEST && PULSE_SFX_MANIFEST[k];
+        if (pair && pair.length >= 2) {
+          manifest[k] = [pair[0], pair[1]];
+          if (pair[0] + pair[1] > maxEnd) maxEnd = pair[0] + pair[1];
+        }
+      }
+      if (!maxEnd || maxEnd > raw.length) return;
+      const byteSlice = new Uint8Array(raw.buffer, raw.byteOffset, maxEnd * 2);
+      const pcmBase64 = _uint8ToBase64(byteSlice);
+      _nativeHitsoundInitSent = true;
+      window.webkit.messageHandlers.pulseNative.postMessage({
+        type: 'initHitsounds',
+        sampleRate: PULSE_SFX_SR || 24000,
+        pcmBase64,
+        manifest
+      });
+    } catch (_) {
+      _nativeHitsoundInitSent = false;
+    }
+  }
+
+  function tryPlayNativeHitsound(key, gain) {
+    if (!HAS_NATIVE_SHELL_BRIDGE) return false;
+    if (!_nativeHitsoundInitSent) ensureNativeHitsoundsInit();
+    if (!window.__pulseNativeAudioReady) return false;
+    try {
+      window.webkit.messageHandlers.pulseNative.postMessage({
+        type: 'playHit',
+        key,
+        gain
+      });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // v0.9.154: 接管所有 <a download href="blob:/data:"> 导出点击，通过分块桥接调起 iOS 原生保存/分享面板
+  if (HAS_NATIVE_SHELL_BRIDGE && typeof HTMLAnchorElement !== 'undefined') {
+    const _origAnchorClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function(...args) {
+      try {
+        const dl = this.getAttribute && this.getAttribute('download');
+        const href = this.getAttribute ? (this.getAttribute('href') || '') : (this.href || '');
+        if (dl && (href.startsWith('blob:') || href.startsWith('data:'))) {
+          const fileName = String(dl || 'PULSE_Export.bin');
+          fetch(href).then(r => r.arrayBuffer()).then(ab => {
+            const u8 = new Uint8Array(ab);
+            const mh = window.webkit.messageHandlers.pulseNative;
+            mh.postMessage({ type: 'exportStart', fileName });
+            const chunkBytes = 1024 * 1024;
+            for (let off = 0; off < u8.length; off += chunkBytes) {
+              const sub = u8.subarray(off, Math.min(off + chunkBytes, u8.length));
+              mh.postMessage({ type: 'exportChunk', base64: _uint8ToBase64(sub) });
+            }
+            mh.postMessage({ type: 'exportFinish' });
+          }).catch(() => {});
+          return;
+        }
+      } catch (_) {}
+      return _origAnchorClick.apply(this, args);
+    };
+  }
+
+  function syncNativeKeepAwake(force = false) {
+    if (!HAS_NATIVE_SHELL_BRIDGE) return;
+    try {
+      const playing = (typeof game === 'object' && game) ? (game.phase === 'PLAYING' || game.phase === 'COUNTDOWN') : false;
+      const listening = (typeof listenState === 'object' && listenState) ? !!(listenState.active && listenState.playing) : false;
+      const want = !!(playing || listening);
+      if (!force && want === _nativeLastKeepAwake) return;
+      _nativeLastKeepAwake = want;
+      window.webkit.messageHandlers.pulseNative.postMessage({ type: 'keepAwake', enabled: want });
+    } catch (_) {}
+  }
 
   function syncNativeShellState(force = false) {
     if (!HAS_NATIVE_SHELL_BRIDGE) return;
+    syncNativeKeepAwake(force);
+    if (!_nativeHitsoundInitSent) ensureNativeHitsoundsInit();
     try {
       const inStudio = (typeof studio === 'object' && studio && studio.active);
       const active = !inStudio && (typeof game === 'object' && game ? (game.phase === 'PLAYING' && !settings.auto && !game.autoRetrying) : false);
@@ -25870,7 +25986,7 @@
           const keyW = Math.max(18, kp.x2B - kp.x1B);
           const rc = Math.min(6.0, Math.max(2.4, keyH * 0.18));
           const midK = lerpTrap(kp, 0.5, 0.48);
-          const auraRgb = liveStatus === 'FC' ? '56, 189, 248' : '154, 238, 48';
+          const auraRgb = '154, 238, 48';
           const actPow = Math.max(pressed ? 0.94 : 0, fA);
 
           c.save();
@@ -26024,8 +26140,8 @@
         const bandBot = Math.min(h, recBotY + Math.max(14, recPadH * 0.46));
         const wBandTop = widthAtY(bandTop);
         const wBandBot = widthAtY(bandBot);
-        const outerRgb = liveStatus === 'FC' ? '56, 189, 248' : '154, 238, 48';
-        const midRgb = liveStatus === 'FC' ? '186, 230, 253' : '232, 255, 178';
+        const outerRgb = '154, 238, 48';
+        const midRgb = '232, 255, 178';
 
         c.save();
         c.beginPath();
@@ -31238,11 +31354,11 @@
         if (r.miss.lane >= 0 && r.miss.lane < byLane.length) byLane[r.miss.lane]++;
       }
       const lines = [
-        `[PULSE v0.9.153 漏键黑匣子诊断报告 v2]`,
+        `[PULSE v0.9.155 漏键黑匣子诊断报告 v2]`,
         `曲目: ${m.songTitle || '-'} | 模式: ${String(m.mode || '').toUpperCase()} ${String(m.diff || '').toUpperCase()} ${formatLevelTag(m.lv || 1)} | 判定: ${m.judgeLabel || ''} (±${m.perfMs}/${m.greatMs}/${m.goodMs}ms) | Offset: ${m.offsetMs}ms`,
         `视口: ${m.pw}x${m.ph} dpr=${m.dpr} rot=${m.rotated ? 1 : 0} | 键区热区: x=[${m.leftX}..${m.rightX}](spanW=${m.spanW},laneW=${m.laneW}) y=[${m.keyTopY}..${m.keyBotY}] judgeY=${m.judgeY} hitY=${m.hitY}`,
         `核心三类分流: 硬件真丢点(高嫌疑)=${buckets.HARDWARE_DROP} | 合点跳变=${buckets.MERGE_JUMP} | 键区外落指=${buckets.OUT_OF_KEY_ZONE} | Web/系统层=${buckets.WEB_SYSTEM} | 键区内操作/串轨=${buckets.PLAY_OPS} | 全局零信号未确认=${buckets.UNCONFIRMED}`,
-        `双总线统计: TouchStart=${this.stats.touchStarts} | PtrTouchDown=${this.stats.pointerDowns} | Diff补漏=${this.stats.diffRecovers} | TouchCancel=${this.stats.touchCancels} | PtrCancel=${this.stats.pointerCancels} | Blur=${this.stats.blurCount} | 原生直传=${HAS_NATIVE_SHELL_BRIDGE ? (_nativeBridgeActive ? 'ON' : 'READY') : 'OFF'}`,
+        `双总线统计: TouchStart=${this.stats.touchStarts} | PtrTouchDown=${this.stats.pointerDowns} | Diff补漏=${this.stats.diffRecovers} | TouchCancel=${this.stats.touchCancels} | PtrCancel=${this.stats.pointerCancels} | Blur=${this.stats.blurCount} | 原生直传=${HAS_NATIVE_SHELL_BRIDGE ? (_nativeBridgeActive ? 'ON' : 'READY') : 'OFF'} | 原生音频=${HAS_NATIVE_SHELL_BRIDGE && window.__pulseNativeAudioReady ? 'ON' : 'OFF'}`,
         `多指与异常: 最大同屏=${this.stats.maxTouches}指(硬件上限${m.maxTouchPoints}) | 键区外落指=${this.stats.outOfZoneStarts}次(含HUD拦截${this.stats.hudBtnSkips}) | 坐标跳变=${this.stats.moveJumps}次(含回弹铁证${this.stats.bounceJumps}) | 派发延迟=${this.stats.maxDispatchDelayMs}ms | 峰值帧=${this.stats.maxFrameGapMs}ms(掉帧${this.stats.frameSpikes}次)`,
         `总计 MISS: ${list.length} | 各轨分布: ${byLane.map((c, i) => `L${i + 1}:${c}`).join(' ')}`,
         `细分归因: ${Object.keys(counts).length ? Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${(DIAG_CAUSE_META[k] || {}).label || k}=${v}`).join(' | ') : '0 MISS (全连)'}`,
@@ -32141,6 +32257,8 @@
       if (HAS_NATIVE_SHELL_BRIDGE) {
         const wantNative = !studio.active && game.phase === 'PLAYING' && !settings.auto && !game.autoRetrying;
         if (wantNative !== _nativeLastSentActive) syncNativeShellState(false);
+        const wantAwake = (game.phase === 'PLAYING' || game.phase === 'COUNTDOWN') || !!(typeof listenState === 'object' && listenState && listenState.active && listenState.playing);
+        if (wantAwake !== _nativeLastKeepAwake) syncNativeKeepAwake(false);
       }
       if (game.phase === 'PLAYING' && !game.autoRetrying) {
         const playRate = game.activeRate || 1.0;
@@ -43836,7 +43954,10 @@
             <button class="pack-mg-btn emerald" data-pkact="export" data-ui="true">导出曲包 .zip</button>
             <button class="pack-mg-btn" data-pkact="exportList" data-ui="true">导出曲目清单</button>
           </div>
-          <button class="pack-mg-btn danger" data-pkact="del" data-ui="true">解散曲包</button>
+          <div class="pack-mg-move-row">
+            <button class="pack-mg-btn" data-pkact="del" data-ui="true">解散曲包</button>
+            <button class="pack-mg-btn danger" data-pkact="delWithSongs" data-ui="true">删包并删曲</button>
+          </div>
         </div>
       `;
       renderPackCardPosterImg(card.querySelector('.pack-poster-cv'), pk, songs);
@@ -43891,6 +44012,11 @@
       card.querySelector('[data-pkact="del"]').addEventListener('click', (e) => {
         e.stopPropagation();
         deleteSongPack(pk.id);
+      });
+      const btnDelWithSongs = card.querySelector('[data-pkact="delWithSongs"]');
+      if (btnDelWithSongs) btnDelWithSongs.addEventListener('click', (e) => {
+        e.stopPropagation();
+        deleteSongPackWithSongs(pk.id);
       });
       grid.appendChild(card);
 
@@ -44471,6 +44597,65 @@
     });
   }
 
+  function deleteSongPackWithSongs(packId) {
+    const pk = getPackById(packId);
+    if (!pk) return;
+    const packSongs = songLibrary.filter(s => s && s.packId === pk.id);
+    const customSongs = packSongs.filter(s => s.isCustom);
+    const builtinSongs = packSongs.filter(s => !s.isCustom);
+    const msg = customSongs.length
+      ? `确定要永久删除曲包《${pk.name}》及其曲库里的全部 ${customSongs.length} 首自定义曲目吗？\n这些曲目的谱面、本地音频和曲绘将被彻底清除且无法恢复！${builtinSongs.length ? `\n（包内 ${builtinSongs.length} 首内置曲不会被删除，将自动退回单曲精选）` : ''}`
+      : `曲包《${pk.name}》内没有自定义曲目（仅含 ${builtinSongs.length} 首内置曲）。\n确定要删除此曲包并将内置曲退回「单曲精选」吗？`;
+
+    showConfirm(msg, async () => {
+      const delIds = new Set(customSongs.map(s => s.id));
+      if (delIds.size) {
+        songLibrary = songLibrary.filter(x => x && !delIds.has(x.id));
+        for (const s of customSongs) {
+          try {
+            if (s.audioId && typeof audioBufferCache !== 'undefined') audioBufferCache.delete(s.audioId);
+            if (s.coverId) {
+              coverImageCache.delete(s.coverId);
+              coverThumbCache.delete(s.coverId);
+            }
+            await PulseStorage.deleteSongRecord(s);
+          } catch (_) {}
+        }
+        if (Array.isArray(settings.customSongOrder)) {
+          settings.customSongOrder = settings.customSongOrder.filter(id => !delIds.has(id));
+        }
+      }
+      for (const s of builtinSongs) {
+        s.packId = null;
+        try { await PulseStorage.saveSongRecord(s); } catch (_) {}
+      }
+      if (pk.coverId) {
+        coverImageCache.delete(pk.coverId);
+        coverThumbCache.delete(pk.coverId);
+        try { await PulseStorage.deleteCoverDataUrl(pk.coverId); } catch (_) {}
+      }
+      songPacks = songPacks.filter(x => x.id !== pk.id);
+      await saveSongPacks();
+      if (settings.activePackId === pk.id) settings.activePackId = PACK_ALL;
+      if (settings.lastNonFavPackId === pk.id) settings.lastNonFavPackId = PACK_ALL;
+
+      let rem = getOrderedSongs(false);
+      if (!rem.length && Array.isArray(settings.hiddenSongIds) && settings.hiddenSongIds.length) {
+        settings.hiddenSongIds = [];
+        rem = getOrderedSongs(false);
+      }
+      if ((delIds.has(selectedSongId) || !songLibrary.some(x => x.id === selectedSongId)) && rem.length) {
+        selectedSongId = rem[0].id;
+      }
+      saveSettings();
+      renderSongList(true); updateInspector();
+      renderPackGallery();
+      showToast(customSongs.length
+        ? `已永久删除曲包《${pk.name}》及 ${customSongs.length} 首曲目`
+        : `已删除曲包《${pk.name}》`);
+    });
+  }
+
   /* ---- 曲包打包导出 & 导入 (.pulsepack.zip / .pulsepack / .zip) ---- */
   async function isPulsePackBlob(blob) {
     try {
@@ -44590,7 +44775,7 @@
 
     const manifest = {
       format: 'pulse_song_pack_v1',
-      version: '0.9.153',
+      version: '0.9.155',
       exportedAt: Date.now(),
       pack: { ...pk, songOrder },
       songs: includeCoreManifest ? packSongs : [],
@@ -45018,7 +45203,7 @@
       return;
     }
     const parsePartOrder = (name) => {
-      const m = /part(\d+)of(\d+)/i.exec(name || '');
+      const m = /part(\d+)(?:of(\d+))?/i.exec(name || '');
       return m ? parseInt(m[1], 10) : 0;
     };
     const files = arr.slice().sort((a, b) => {
@@ -46921,22 +47106,24 @@
     }, 45000);
   }
 
-  // 手机端自动安全分卷计划（单卷媒体上限 65MB，峰值内存锁死在安全线内）
-  const MOBILE_BACKUP_VOL_LIMIT = 65 * 1024 * 1024;
+  // v0.9.155: 手机端零扫描动态安全分卷（不预扫全库 ArrayBuffer，单卷严格封顶 32MB / 10 首音源，376+ 首曲库零闪退）
+  const MOBILE_BACKUP_VOL_LIMIT = 32 * 1024 * 1024;
+  const MOBILE_BACKUP_MAX_AUDIOS_PER_VOL = 10;
+  const MOBILE_BACKUP_MAX_COVERS_PER_VOL = 60;
   let fullBackupVolPlan = null;
 
   function syncFullBackupVolBarUI() {
     const bar = $id('fullBackupVolBar');
     const nextBtn = $id('btnExportNextVol');
     if (!bar || !nextBtn) return;
-    if (!fullBackupVolPlan || fullBackupVolPlan.nextIdx >= fullBackupVolPlan.volumes.length) {
+    if (!fullBackupVolPlan || fullBackupVolPlan.done) {
       bar.style.display = 'none';
       return;
     }
-    const idx = fullBackupVolPlan.nextIdx;
-    const total = fullBackupVolPlan.volumes.length;
-    const est = fullBackupVolPlan.volumes[idx].estBytes || 0;
-    nextBtn.textContent = `继续导出第 ${idx + 1} / ${total} 卷（约 ${mp3FmtBytes(Math.max(est, 1024))}）`;
+    const remC = Math.max(0, fullBackupVolPlan.coverIds.length - fullBackupVolPlan.coverCursor);
+    const remA = Math.max(0, fullBackupVolPlan.audioIds.length - fullBackupVolPlan.audioCursor);
+    const nextPart = fullBackupVolPlan.partNum + 1;
+    nextBtn.textContent = `继续导出第 ${nextPart} 卷（剩余 ${remA} 音源 · ${remC} 曲绘）`;
     bar.style.display = 'flex';
   }
 
@@ -47019,7 +47206,7 @@
 
     const manifest = {
       format: 'pulse_full_backup_v1',
-      version: '0.9.153',
+      version: '0.9.155',
       exportedAt: Date.now(),
       volumeInfo: volumeInfo || null,
       settings: includeCoreArchive ? settings : null,
@@ -47039,7 +47226,7 @@
   async function runNextBackupVolume() {
     if (archiveTransferBusy || !fullBackupVolPlan) return;
     const plan = fullBackupVolPlan;
-    if (plan.nextIdx >= plan.volumes.length) { clearFullBackupVolPlan(); return; }
+    if (plan.done) { clearFullBackupVolPlan(); return; }
     archiveTransferBusy = true;
     const btnMain = $id('btnExportFullBackup');
     const btnNext = $id('btnExportNextVol');
@@ -47049,56 +47236,150 @@
     if (btnCancel) btnCancel.disabled = true;
     let writer = null;
     try {
-      // 先释放上一卷下载 URL 与常驻缓存，留给浏览器 GC 回收窗口
+      // 充分释放上一卷 Blob 与常驻缓存，给 iOS WebKit 留足 GC 回收时间
       revokeLastBackupBlobUrl();
       releaseHeavyRuntimeCaches();
-      await new Promise(r => setTimeout(r, 90));
+      await new Promise(r => setTimeout(r, 180));
 
-      const partNum = plan.nextIdx + 1;
-      const totalParts = plan.volumes.length;
-      const vol = plan.volumes[plan.nextIdx];
-      const prefix = totalParts > 1 ? `[第 ${partNum}/${totalParts} 卷] ` : '';
+      const partNum = plan.partNum + 1;
+      const includeCoreArchive = (partNum === 1);
+      const prefix = `[第 ${partNum} 卷] `;
       writer = createZipStoreWriter(null);
 
-      const res = await packBackupVolumeToWriter({
-        writer,
-        savedSongs: plan.savedSongs,
-        coverIds: vol.covers,
-        audioIds: vol.audios,
-        includeCoreArchive: partNum === 1,
-        volumeInfo: totalParts > 1 ? { batchId: plan.batchId, part: partNum, totalParts } : null,
-        progressPrefix: prefix,
-        onProgress: (frac, txt) => setArchiveStatus(frac, txt)
-      });
+      const coverMeta = {};
+      const audioMeta = {};
+      let packedCovers = 0, packedAudios = 0, missingAudios = 0;
+      let volBytes = includeCoreArchive ? (plan.estCoreBytes || 0) : 0;
+      const totalAllItems = Math.max(1, plan.coverIds.length + plan.audioIds.length);
+      const yieldGC = (ms = 14) => new Promise(r => setTimeout(r, ms));
+
+      // 1) 逐条打包曲绘（边读边计体积，达到 32MB 或 60 张即切卷）
+      while (plan.coverCursor < plan.coverIds.length) {
+        if (packedCovers >= MOBILE_BACKUP_MAX_COVERS_PER_VOL) break;
+        if (volBytes >= MOBILE_BACKUP_VOL_LIMIT && (packedCovers > 0 || includeCoreArchive)) break;
+        const idx = plan.coverCursor;
+        const cid = plan.coverIds[idx];
+        const overallFrac = clamp((plan.coverCursor + plan.audioCursor) / totalAllItems, 0.02, 0.96);
+        setArchiveStatus(overallFrac, `${prefix}正在打包曲绘 (${idx + 1}/${plan.coverIds.length})...`);
+        await yieldGC(10);
+        let dataUrl = await PulseStorage.loadCoverDataUrl(cid);
+        if (!dataUrl) {
+          plan.coverCursor++;
+          continue;
+        }
+        const parsed = dataUrlToBytesAndMime(dataUrl);
+        dataUrl = null;
+        if (!parsed || !parsed.bytes.length) {
+          plan.coverCursor++;
+          continue;
+        }
+        const byteLen = parsed.bytes.length;
+        if (volBytes > 0 && volBytes + byteLen > MOBILE_BACKUP_VOL_LIMIT && (packedCovers > 0 || packedAudios > 0)) {
+          break;
+        }
+        const ext = extFromMime(parsed.mimeType, 'jpg');
+        const entryName = `covers/${sanitizeArchiveId(cid, idx)}.${ext}`;
+        await writer.addEntry(entryName, parsed.bytes);
+        coverMeta[cid] = { mimeType: parsed.mimeType, entryName };
+        volBytes += byteLen;
+        packedCovers++;
+        plan.coverCursor++;
+      }
+
+      // 2) 逐条打包音源（零预扫，每次只读 1 首并在写入后给 GC 让出 24ms）
+      while (plan.audioCursor < plan.audioIds.length) {
+        if (packedAudios >= MOBILE_BACKUP_MAX_AUDIOS_PER_VOL) break;
+        if (volBytes >= MOBILE_BACKUP_VOL_LIMIT && (packedCovers > 0 || packedAudios > 0)) break;
+        const idx = plan.audioCursor;
+        const aid = plan.audioIds[idx];
+        const overallFrac = clamp((plan.coverCursor + plan.audioCursor) / totalAllItems, 0.02, 0.97);
+        setArchiveStatus(overallFrac, `${prefix}正在打包音源 (${idx + 1}/${plan.audioIds.length})...`);
+        await yieldGC(24);
+        let rec = await PulseStorage.loadAudioBlob(aid);
+        if (!rec || !rec.arrayBuffer) {
+          missingAudios++;
+          plan.audioCursor++;
+          continue;
+        }
+        const byteLen = rec.arrayBuffer.byteLength || 0;
+        if (volBytes > 0 && volBytes + byteLen > MOBILE_BACKUP_VOL_LIMIT && (packedCovers > 0 || packedAudios > 0)) {
+          rec = null;
+          break;
+        }
+        const nameExt = rec.fileName && /\.[a-z0-9]{2,5}$/i.test(rec.fileName)
+          ? rec.fileName.split('.').pop().toLowerCase()
+          : extFromMime(rec.mimeType, 'mp3');
+        const entryName = `audio/${sanitizeArchiveId(aid, idx)}.${nameExt}`;
+        await writer.addEntry(entryName, new Uint8Array(rec.arrayBuffer));
+        audioMeta[aid] = {
+          fileName: rec.fileName || `${sanitizeArchiveId(aid, idx)}.${nameExt}`,
+          mimeType: rec.mimeType || guessAudioMime(entryName),
+          duration: rec.duration || 0,
+          entryName
+        };
+        rec = null;
+        volBytes += byteLen;
+        packedAudios++;
+        plan.audioCursor++;
+      }
+
+      const isLast = (plan.coverCursor >= plan.coverIds.length && plan.audioCursor >= plan.audioIds.length);
+      const isSingle = (partNum === 1 && isLast);
+      setArchiveStatus(0.98, `${prefix}正在生成索引并封装 .zip...`);
+      await yieldGC(15);
+
+      const manifest = {
+        format: 'pulse_full_backup_v1',
+        version: '0.9.155',
+        exportedAt: Date.now(),
+        volumeInfo: isSingle ? null : { batchId: plan.batchId, part: partNum, totalParts: isLast ? partNum : 0, isLast },
+        settings: includeCoreArchive ? settings : null,
+        records: includeCoreArchive ? records : null,
+        styleProfiles: includeCoreArchive ? styleProfiles.filter(x => !x.builtin) : null,
+        songPacks: includeCoreArchive ? songPacks : null,
+        songs: includeCoreArchive ? plan.savedSongs : [],
+        audioMeta,
+        coverMeta
+      };
+      const manifestBytes = new TextEncoder().encode(JSON.stringify(manifest));
+      await writer.addEntry('manifest.json', manifestBytes);
+      const out = await writer.finish();
       writer = null;
 
-      const fname = totalParts > 1
-        ? `pulse_full_backup_${plan.stamp}_part${partNum}of${totalParts}.zip`
-        : `pulse_full_backup_${plan.stamp}.zip`;
-      triggerManagedBackupDownload(res.blob, fname);
+      // 第 1 卷写完核心曲库 JSON 后立即释放内存占用
+      if (includeCoreArchive) plan.savedSongs = [];
 
-      plan.totalAudios += res.packedAudios;
-      plan.totalCovers += res.packedCovers;
-      plan.missingAudios += res.missingAudios;
-      plan.totalBytes += res.size;
-      plan.nextIdx++;
+      const fname = isSingle
+        ? `pulse_full_backup_${plan.stamp}.zip`
+        : `pulse_full_backup_${plan.stamp}_part${partNum}.zip`;
+      triggerManagedBackupDownload(out.blob, fname);
 
-      if (plan.nextIdx < totalParts) {
+      plan.partNum = partNum;
+      plan.totalAudios += packedAudios;
+      plan.totalCovers += packedCovers;
+      plan.missingAudios += missingAudios;
+      plan.totalBytes += out.size;
+      plan.done = isLast;
+
+      if (!isLast) {
+        const remC = Math.max(0, plan.coverIds.length - plan.coverCursor);
+        const remA = Math.max(0, plan.audioIds.length - plan.audioCursor);
+        const doneFrac = clamp((plan.coverCursor + plan.audioCursor) / totalAllItems, 0.05, 0.99);
         syncFullBackupVolBarUI();
         setArchiveStatus(
-          plan.nextIdx / totalParts,
-          `✓ 第 ${partNum}/${totalParts} 卷已保存（${mp3FmtBytes(res.size)} · ${res.packedAudios} 音源 · ${res.packedCovers} 曲绘），请点下方按钮继续导出第 ${partNum + 1}/${totalParts} 卷`
+          doneFrac,
+          `✓ 第 ${partNum} 卷已保存（${mp3FmtBytes(out.size)} · ${packedAudios} 音源 · ${packedCovers} 曲绘），剩余 ${remA} 音源 / ${remC} 曲绘，请点下方继续导出第 ${partNum + 1} 卷`
         );
-        showToast(`✓ 第 ${partNum}/${totalParts} 卷已导出`);
+        showToast(`✓ 第 ${partNum} 卷已导出`);
       } else {
         const missNote = plan.missingAudios ? `（${plan.missingAudios} 首缺缓存已跳过）` : '';
-        const volNote = totalParts > 1 ? `全部 ${totalParts} 卷已导出（恢复时可一次性多选全部 ${totalParts} 个 .zip）` : '完整备份已导出';
-        const songsCnt = plan.savedSongs.length;
+        const volNote = partNum > 1 ? `全部 ${partNum} 卷已导出（恢复时可一次性多选全部 ${partNum} 个 .zip）` : '完整备份已导出';
+        const songsCnt = plan.songsCount;
         const totA = plan.totalAudios, totC = plan.totalCovers, totB = plan.totalBytes;
         fullBackupVolPlan = null;
         syncFullBackupVolBarUI();
         setArchiveStatus(null, `✓ ${volNote}：${songsCnt} 曲 · ${totA} 音源 · ${totC} 曲绘 (${mp3FmtBytes(totB)})${missNote}`);
-        showToast(totalParts > 1 ? `✓ 全部 ${totalParts} 卷备份导出完成` : `✓ 已导出完整备份 ${fname}`);
+        showToast(partNum > 1 ? `✓ 全部 ${partNum} 卷备份导出完成` : `✓ 已导出完整备份 ${fname}`);
       }
     } catch (err) {
       if (writer) await writer.abort();
@@ -47184,50 +47465,38 @@
       return;
     }
 
-    // 2) 手机端 / 无直写 API 浏览器：低内存游标测算体积，>65MB 自动拆分安全分卷，零 OOM 崩溃
+    // 2) 手机端 / 无直写 API 浏览器：零扫描动态安全分卷（跳过 scanMediaSizes，单卷封顶 32MB，避免数百首曲库扫描即 OOM）
     archiveTransferBusy = true;
     const btn = $id('btnExportFullBackup');
     if (btn) btn.disabled = true;
     try {
       releaseHeavyRuntimeCaches();
-      setArchiveStatus(0.03, '正在低内存扫描曲库与媒体体积...');
+      setArchiveStatus(0.02, '正在整理曲库清单（零扫描低内存模式）...');
       await yieldUI();
       const savedSongs = await PulseStorage.loadAllSongs();
       const { audioIds, coverIds } = collectFullBackupRefs(savedSongs);
-      const allMediaSet = new Set([...coverIds, ...audioIds]);
-      const sizeMap = await PulseStorage.scanMediaSizes(allMediaSet);
-
-      const volumes = [];
-      let cur = { covers: [], audios: [], estBytes: 0 };
-      const pushItem = (kind, id) => {
-        const info = sizeMap.get(id);
-        const sz = info ? info.bytes : (kind === 'audio' ? 4 * 1024 * 1024 : 200 * 1024);
-        if (cur.estBytes > 0 && cur.estBytes + sz > MOBILE_BACKUP_VOL_LIMIT) {
-          volumes.push(cur);
-          cur = { covers: [], audios: [], estBytes: 0 };
-        }
-        if (kind === 'cover') cur.covers.push(id);
-        else cur.audios.push(id);
-        cur.estBytes += sz;
-      };
-      for (const cid of coverIds) pushItem('cover', cid);
-      for (const aid of audioIds) pushItem('audio', aid);
-      volumes.push(cur);
+      const estCoreBytes = Math.min(12 * 1024 * 1024, Math.max(128 * 1024, savedSongs.length * 18 * 1024));
 
       fullBackupVolPlan = {
         stamp,
         batchId: `bk_${stamp}_${Math.random().toString(36).slice(2, 7)}`,
         savedSongs,
-        volumes,
-        nextIdx: 0,
+        songsCount: savedSongs.length,
+        estCoreBytes,
+        coverIds,
+        audioIds,
+        coverCursor: 0,
+        audioCursor: 0,
+        partNum: 0,
         totalAudios: 0,
         totalCovers: 0,
         missingAudios: 0,
-        totalBytes: 0
+        totalBytes: 0,
+        done: false
       };
     } catch (err) {
-      setArchiveStatus(null, `✗ 扫描备份失败：${err && err.message ? err.message : '内存不足'}`);
-      showToast('完整备份扫描失败');
+      setArchiveStatus(null, `✗ 初始化备份队列失败：${err && err.message ? err.message : '内存不足'}`);
+      showToast('完整备份初始化失败');
       fullBackupVolPlan = null;
     } finally {
       archiveTransferBusy = false;
@@ -47246,7 +47515,7 @@
 
     // 多选分卷时按分卷序号排序（part1ofN -> part2ofN ...），任意顺序导入同样完全兼容
     const parsePartOrder = (name) => {
-      const m = /part(\d+)of(\d+)/i.exec(name || '');
+      const m = /part(\d+)(?:of(\d+))?/i.exec(name || '');
       return m ? parseInt(m[1], 10) : 0;
     };
     const files = rawFiles.slice().sort((a, b) => {
