@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='55%25' stop-color='%23e0f2fe'/%3E%3Cstop offset='100%25' stop-color='%23fde047'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='%23060a14'/%3E%3Cpath d='M32 6L54 24L45.5 27.2L32 15.6L15.2 29.8L9 32.2Z' fill='url(%23g)'/%3E%3Cpath d='M32 58L10 40L18.5 36.8L32 48.4L48.8 34.2L55 31.8Z' fill='url(%23g)' opacity='0.88'/%3E%3Cpath d='M6 40.5L58 21.5L54.8 25.4L9.2 42.4Z' fill='url(%23b)'/%3E%3Cpolygon points='32,24 40,32 32,40 24,32' fill='url(%23b)'/%3E%3C/svg%3E">
-<title>PULSE 律动终端 v0.9.152 — 五模式音游与写谱工坊</title>
+<title>PULSE 律动终端 v0.9.153 — 五模式音游与写谱工坊</title>
 <script>(function(){try{if(window.navigator.standalone||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)){document.documentElement.setAttribute('data-standalone','1');}}catch(_){}})();</script>
 <style>
   /* ==================== 1. 主题变量与基础重置 ==================== */
@@ -12060,7 +12060,7 @@
         <div class="dhb-left" id="desktopBrandHome" title="点击返回标题页">
           <span class="dhb-brand-dot" aria-hidden="true"></span>
           <span class="dhb-brand-name">PULSE</span>
-          <span class="dhb-ver-tag">DESKTOP v0.9.152</span>
+          <span class="dhb-ver-tag">DESKTOP v0.9.153</span>
         </div>
         <div class="dhb-center-hints" aria-hidden="true">
           <span class="dhb-hint-item"><span class="dhb-kbd">W</span><span class="dhb-kbd">S</span><span>选曲</span></span>
@@ -13515,7 +13515,7 @@
         </div>
       </div>
 
-      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.152 · GitHub Pages 极速部署版（真1/64分拍 + 2400px缩放 + 工坊瘦身）</div>
+      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.153 · GitHub Pages 极速部署版（支持iPad原生壳UITouch直传）</div>
     </div>
   </div>
 
@@ -20452,6 +20452,7 @@
     canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     syncCachedCanvasRect();
+    syncNativeShellState(true);
     if (studio.active) studio.resize();
     if (typeof syncPlayfieldOrientation === 'function') syncPlayfieldOrientation();
 
@@ -21824,11 +21825,53 @@
     }
   }
 
+  const HAS_NATIVE_SHELL_BRIDGE = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pulseNative);
+  let _nativeBridgeActive = false;
+  let _nativeLastSentActive = null;
+  let _nativeLastSentRectsKey = '';
+
+  function syncNativeShellState(force = false) {
+    if (!HAS_NATIVE_SHELL_BRIDGE) return;
+    try {
+      const inStudio = (typeof studio === 'object' && studio && studio.active);
+      const active = !inStudio && (typeof game === 'object' && game ? (game.phase === 'PLAYING' && !settings.auto && !game.autoRetrying) : false);
+      let passthroughRects = [];
+      if (active) {
+        for (const id of ['btnPause', 'btnBackToStudioHud']) {
+          const el = document.getElementById(id);
+          if (!el) continue;
+          const st = window.getComputedStyle(el);
+          if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) < 0.05) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width > 2 && r.height > 2) {
+            const pad = 10;
+            passthroughRects.push({
+              x: Math.round(r.left - pad),
+              y: Math.round(r.top - pad),
+              w: Math.round(r.width + pad * 2),
+              h: Math.round(r.height + pad * 2)
+            });
+          }
+        }
+      }
+      const rectsKey = passthroughRects.map(r => `${r.x},${r.y},${r.w},${r.h}`).join('|');
+      if (!force && active === _nativeLastSentActive && rectsKey === _nativeLastSentRectsKey) return;
+      _nativeLastSentActive = active;
+      _nativeLastSentRectsKey = rectsKey;
+      window.webkit.messageHandlers.pulseNative.postMessage({
+        type: 'gameplayState',
+        active,
+        passthroughRects
+      });
+    } catch (_) {}
+  }
+
   function syncPlayIslandMode() {
     try {
       const inIsland = (typeof studio === 'object' && studio ? !studio.active : true) && (typeof game === 'object' && game ? (game.phase === 'PLAYING' || game.phase === 'COUNTDOWN') : false);
       document.documentElement.classList.toggle('in-play-island', inIsland);
       syncGlobalZoomGuardListeners(inIsland);
+      syncNativeShellState(false);
     } catch (_) {}
   }
 
@@ -31195,11 +31238,11 @@
         if (r.miss.lane >= 0 && r.miss.lane < byLane.length) byLane[r.miss.lane]++;
       }
       const lines = [
-        `[PULSE v0.9.152 漏键黑匣子诊断报告 v2]`,
+        `[PULSE v0.9.153 漏键黑匣子诊断报告 v2]`,
         `曲目: ${m.songTitle || '-'} | 模式: ${String(m.mode || '').toUpperCase()} ${String(m.diff || '').toUpperCase()} ${formatLevelTag(m.lv || 1)} | 判定: ${m.judgeLabel || ''} (±${m.perfMs}/${m.greatMs}/${m.goodMs}ms) | Offset: ${m.offsetMs}ms`,
         `视口: ${m.pw}x${m.ph} dpr=${m.dpr} rot=${m.rotated ? 1 : 0} | 键区热区: x=[${m.leftX}..${m.rightX}](spanW=${m.spanW},laneW=${m.laneW}) y=[${m.keyTopY}..${m.keyBotY}] judgeY=${m.judgeY} hitY=${m.hitY}`,
         `核心三类分流: 硬件真丢点(高嫌疑)=${buckets.HARDWARE_DROP} | 合点跳变=${buckets.MERGE_JUMP} | 键区外落指=${buckets.OUT_OF_KEY_ZONE} | Web/系统层=${buckets.WEB_SYSTEM} | 键区内操作/串轨=${buckets.PLAY_OPS} | 全局零信号未确认=${buckets.UNCONFIRMED}`,
-        `双总线统计: TouchStart=${this.stats.touchStarts} | PtrTouchDown=${this.stats.pointerDowns} | Diff补漏=${this.stats.diffRecovers} | TouchCancel=${this.stats.touchCancels} | PtrCancel=${this.stats.pointerCancels} | Blur=${this.stats.blurCount}`,
+        `双总线统计: TouchStart=${this.stats.touchStarts} | PtrTouchDown=${this.stats.pointerDowns} | Diff补漏=${this.stats.diffRecovers} | TouchCancel=${this.stats.touchCancels} | PtrCancel=${this.stats.pointerCancels} | Blur=${this.stats.blurCount} | 原生直传=${HAS_NATIVE_SHELL_BRIDGE ? (_nativeBridgeActive ? 'ON' : 'READY') : 'OFF'}`,
         `多指与异常: 最大同屏=${this.stats.maxTouches}指(硬件上限${m.maxTouchPoints}) | 键区外落指=${this.stats.outOfZoneStarts}次(含HUD拦截${this.stats.hudBtnSkips}) | 坐标跳变=${this.stats.moveJumps}次(含回弹铁证${this.stats.bounceJumps}) | 派发延迟=${this.stats.maxDispatchDelayMs}ms | 峰值帧=${this.stats.maxFrameGapMs}ms(掉帧${this.stats.frameSpikes}次)`,
         `总计 MISS: ${list.length} | 各轨分布: ${byLane.map((c, i) => `L${i + 1}:${c}`).join(' ')}`,
         `细分归因: ${Object.keys(counts).length ? Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${(DIAG_CAUSE_META[k] || {}).label || k}=${v}`).join(' | ') : '0 MISS (全连)'}`,
@@ -31801,9 +31844,41 @@
       for (const k of stale) handlePlayPointerEnd(k);
     };
 
+    // v0.9.153: iPad 原生壳 UITouch 零延迟直传通道（绕开 Safari/WebKit 手势队列与双击吞点）
+    window.__pulseNativeTouchBatch = (batch, totalActiveCount) => {
+      if (!Array.isArray(batch) || !batch.length) return;
+      _nativeBridgeActive = true;
+      if (game.phase !== 'PLAYING' || settings.auto || game.autoRetrying) {
+        syncNativeShellState(true);
+        return;
+      }
+      const nowPerf = performance.now();
+      const tc = Number(totalActiveCount) || activePointers.size || 1;
+      for (let i = 0; i < batch.length; i++) {
+        const ev = batch[i];
+        if (!ev || ev.length < 5) continue;
+        const phase = ev[0];
+        const pid = 'n_' + ev[1];
+        const cx = ev[2], cy = ev[3];
+        const ageMs = Number.isFinite(ev[4]) ? clamp(ev[4], 0, 120) : 0;
+        const hwTs = nowPerf - ageMs;
+        const rawT = (ev.length >= 7 && (ev[5] > 0 || ev[6] > 0)) ? { radiusX: ev[5], radiusY: ev[6] } : null;
+        if (phase === 0) {
+          handlePlayPointerStart(pid, cx, cy, 'native_ui', hwTs, tc, rawT);
+        } else if (phase === 1) {
+          if (!activePointers.has(pid)) handlePlayPointerStart(pid, cx, cy, 'native_ui', hwTs, tc, rawT);
+          else handlePlayPointerMove(pid, cx, cy, rawT);
+        } else if (phase === 2 || phase === 3) {
+          if (phase === 3) missDiag.recordCancel('native_cancel', 1, Math.max(0, tc - 1));
+          handlePlayPointerEnd(pid);
+        }
+      }
+    };
+
     // 仅在 #gameCanvas 上使用 passive:true 监听，依赖 touch-action:none 阻止滚动，零 UIProcess<->WebContent 同步阻塞
     playSurface.addEventListener('touchstart', (e) => {
       _sawNativeTouchEvent = true;
+      if (HAS_NATIVE_SHELL_BRIDGE && _nativeBridgeActive && game.phase === 'PLAYING') return;
       if (game.phase !== 'PLAYING') return;
       reconcileActiveTouches(e.touches);
       const seenNow = new Set();
@@ -31823,6 +31898,7 @@
     }, { passive: true });
 
     playSurface.addEventListener('touchmove', (e) => {
+      if (HAS_NATIVE_SHELL_BRIDGE && _nativeBridgeActive && game.phase === 'PLAYING') return;
       if (game.phase !== 'PLAYING') return;
       reconcileActiveTouches(e.touches);
       const tc = e.touches ? e.touches.length : 1;
@@ -32062,6 +32138,10 @@
     }
     if (studio.active) studio.tick(dt);
     else {
+      if (HAS_NATIVE_SHELL_BRIDGE) {
+        const wantNative = !studio.active && game.phase === 'PLAYING' && !settings.auto && !game.autoRetrying;
+        if (wantNative !== _nativeLastSentActive) syncNativeShellState(false);
+      }
       if (game.phase === 'PLAYING' && !game.autoRetrying) {
         const playRate = game.activeRate || 1.0;
         const songT = audio.getCurrentTime(), judgeT = getPlayJudgeTime(songT);
@@ -44510,7 +44590,7 @@
 
     const manifest = {
       format: 'pulse_song_pack_v1',
-      version: '0.9.152',
+      version: '0.9.153',
       exportedAt: Date.now(),
       pack: { ...pk, songOrder },
       songs: includeCoreManifest ? packSongs : [],
@@ -46939,7 +47019,7 @@
 
     const manifest = {
       format: 'pulse_full_backup_v1',
-      version: '0.9.152',
+      version: '0.9.153',
       exportedAt: Date.now(),
       volumeInfo: volumeInfo || null,
       settings: includeCoreArchive ? settings : null,
