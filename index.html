@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='55%25' stop-color='%23e0f2fe'/%3E%3Cstop offset='100%25' stop-color='%23fde047'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='%23060a14'/%3E%3Cpath d='M32 6L54 24L45.5 27.2L32 15.6L15.2 29.8L9 32.2Z' fill='url(%23g)'/%3E%3Cpath d='M32 58L10 40L18.5 36.8L32 48.4L48.8 34.2L55 31.8Z' fill='url(%23g)' opacity='0.88'/%3E%3Cpath d='M6 40.5L58 21.5L54.8 25.4L9.2 42.4Z' fill='url(%23b)'/%3E%3Cpolygon points='32,24 40,32 32,40 24,32' fill='url(%23b)'/%3E%3C/svg%3E">
-<title>PULSE 律动终端 v0.9.149 — 五模式音游与写谱工坊</title>
+<title>PULSE 律动终端 v0.9.152 — 五模式音游与写谱工坊</title>
 <script>(function(){try{if(window.navigator.standalone||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)){document.documentElement.setAttribute('data-standalone','1');}}catch(_){}})();</script>
 <style>
   /* ==================== 1. 主题变量与基础重置 ==================== */
@@ -296,6 +296,50 @@
   }
   .tier-sep { width: 1px; height: 18px; background: var(--border); flex-shrink: 0; margin: 0 1px; }
   .studio-tier2::-webkit-scrollbar { display: none; }
+
+  /* v0.9.152: 写谱工坊减法瘦身（更多菜单 / 分拍直选弹层 / 低频折叠栏 / 桌面端体检去重） */
+  .st-float-menu {
+    display: none; position: fixed; z-index: 60;
+    min-width: 196px; max-width: min(280px, 90vw);
+    padding: 8px; border-radius: 11px;
+    background: var(--surface-solid); border: 1px solid var(--border-strong);
+    box-shadow: 0 14px 36px rgba(2, 6, 23, 0.72);
+    flex-direction: column; gap: 6px;
+  }
+  .st-float-menu.open { display: flex; }
+  .st-float-menu-sec {
+    font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em;
+    color: var(--text-muted); padding: 2px 2px 0;
+  }
+  .st-float-menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .st-float-menu-grid .btn { width: 100%; justify-content: center; padding: 6px 6px; }
+  .st-snap-popover {
+    display: none; position: fixed; z-index: 60;
+    width: min(312px, 92vw); padding: 9px; border-radius: 12px;
+    background: var(--surface-solid); border: 1px solid var(--border-strong);
+    box-shadow: 0 14px 36px rgba(2, 6, 23, 0.72);
+    flex-direction: column; gap: 7px;
+  }
+  .st-snap-popover.open { display: flex; }
+  .st-snap-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .st-snap-pop-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .st-snap-pop-grid .chip-btn { padding: 6px 2px; font-size: 11px; }
+  .st-fold-sec {
+    border: 1px solid var(--border); border-radius: 9px;
+    background: rgba(15, 23, 42, 0.45); padding: 7px 9px;
+  }
+  .st-fold-sec > summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: var(--cyan);
+    user-select: none; -webkit-user-select: none;
+  }
+  .st-fold-sec > summary::-webkit-details-marker { display: none; }
+  .st-fold-sec > summary::after { content: '▸'; font-size: 11px; color: var(--text-sub); transition: transform 0.16s ease; }
+  .st-fold-sec[open] > summary { margin-bottom: 8px; }
+  .st-fold-sec[open] > summary::after { transform: rotate(90deg); }
+  @media (min-width: 900px) {
+    #stAuditSecLeft { display: none; }
+  }
 
   /* 移动端快捷工具条 (< 900px 显示) */
   .studio-quickbar {
@@ -2639,14 +2683,12 @@
     background: var(--hud-bg); color: var(--hud-fg);
     border-right: 1px solid var(--hud-bdr); border-bottom: 1px solid var(--hud-bdr);
     border-radius: 0 0 10px 0;
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   }
   #hud:not(.hud-connected):not(.hud-rmark):not([data-hudtheme="o2jamu"]):not([data-hudtheme="rmv4"]) .hud-right-actions {
     padding: 4px 10px 6px 14px; gap: 7px;
     background: var(--hud-bg); color: var(--hud-fg);
     border-left: 1px solid var(--hud-bdr); border-bottom: 1px solid var(--hud-bdr);
     border-radius: 0 0 0 10px;
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   }
 
   /* 通用底栏骨架 */
@@ -6278,7 +6320,7 @@
   }
   .o2-pill-fill { height: 100%; border-radius: 999px; transition: width 0.14s ease; }
   .o2-pill-bar.cyan .o2-pill-fill {
-    width: 0%;
+    width: 100%; clip-path: inset(0 100% 0 0); -webkit-clip-path: inset(0 100% 0 0); will-change: clip-path; transition: none;
     background: linear-gradient(180deg, #ffffff 0%, #67e8f9 44%, #0284c7 100%);
     box-shadow: 0 0 10px rgba(103, 232, 249, 0.92);
   }
@@ -7796,8 +7838,7 @@
     display: flex !important; flex-direction: row; align-items: center; gap: 0;
     order: 1; box-sizing: border-box; height: var(--rmv4-wing-h);
     padding: 0 28px 0 var(--hud-safe-l);
-    background: linear-gradient(180deg, rgba(10, 18, 32, 0.88) 0%, rgba(12, 22, 38, 0.76) 100%);
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    background: linear-gradient(180deg, rgba(10, 18, 32, 0.92) 0%, rgba(12, 22, 38, 0.84) 100%);
     border: none; border-bottom: 1.5px solid rgba(56, 189, 248, 0.86); border-radius: 0;
     clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
     box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.16);
@@ -7855,8 +7896,7 @@
     order: 2; margin-left: auto; box-sizing: border-box; height: var(--rmv4-wing-h);
     display: flex; align-items: center;
     padding: 0 10px 0 30px !important;
-    background: linear-gradient(180deg, rgba(10, 18, 32, 0.88) 0%, rgba(12, 22, 38, 0.76) 100%);
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    background: linear-gradient(180deg, rgba(10, 18, 32, 0.92) 0%, rgba(12, 22, 38, 0.84) 100%);
     border: none; border-bottom: 1.5px solid rgba(56, 189, 248, 0.86); border-radius: 0;
     clip-path: polygon(0 0, 100% 0, 100% 100%, 22px 100%);
     box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.16);
@@ -7881,8 +7921,7 @@
     order: 3; box-sizing: border-box; height: var(--rmv4-wing-h);
     display: flex; align-items: center; margin-left: -1px;
     padding: 0 var(--hud-safe-r) 0 4px !important;
-    background: linear-gradient(180deg, rgba(10, 18, 32, 0.88) 0%, rgba(12, 22, 38, 0.76) 100%);
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    background: linear-gradient(180deg, rgba(10, 18, 32, 0.92) 0%, rgba(12, 22, 38, 0.84) 100%);
     border: none; border-bottom: 1.5px solid rgba(56, 189, 248, 0.86); border-radius: 0;
     box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.16);
   }
@@ -12021,7 +12060,7 @@
         <div class="dhb-left" id="desktopBrandHome" title="点击返回标题页">
           <span class="dhb-brand-dot" aria-hidden="true"></span>
           <span class="dhb-brand-name">PULSE</span>
-          <span class="dhb-ver-tag">DESKTOP v0.9.149</span>
+          <span class="dhb-ver-tag">DESKTOP v0.9.152</span>
         </div>
         <div class="dhb-center-hints" aria-hidden="true">
           <span class="dhb-hint-item"><span class="dhb-kbd">W</span><span class="dhb-kbd">S</span><span>选曲</span></span>
@@ -12492,21 +12531,53 @@
         <button class="studio-diff-btn mx" id="stDiffMx" data-ui="true">MX</button>
       </div>
       <span class="tier-sep"></span>
-      <button class="btn btn-sm btn-snap-on" id="stTier2SnapToggle" data-ui="true" title="开关音符自动吸附网格线">吸附: ON</button>
       <button class="btn btn-sm" id="stUndoBtn" data-ui="true" title="Ctrl+Z">↶ 撤销</button>
       <button class="btn btn-sm" id="stRedoBtn" data-ui="true" title="Ctrl+Y">↷ 重做</button>
       <button class="btn btn-sm btn-gold" id="stTier2SpeedBtn" data-ui="true" title="开关快捷变速条（游标一键倍率 / AB区间变速，导出MCZ自动编译为多段BPM）">⚡ 变速</button>
       <button class="btn btn-sm" id="stTier2SyncBtn" data-ui="true" title="开关快捷谱面平移对轨条（整谱提前/延后 ±1s / ±0.1s / 首音对齐游标）">⇄ 对轨</button>
-      <button class="btn btn-sm btn-gold" id="stTier2InspireBtn" data-ui="true" title="打开灵感生成器（3方案抽卡 / 键型印章 / 乐句变奏）">灵感</button>
-      <button class="btn btn-sm btn-purple" id="stTier2StyleLabBtn" data-ui="true" title="喂谱学习风格 DNA 训练仓">风格: 标准</button>
       <button class="btn btn-sm" id="stTier2BandBtn" data-ui="true" title="三频段听音滤波（扒鼓点/旋律/高频）">全频</button>
       <button class="btn btn-sm" id="stTier2AuditBtn" data-ui="true" title="点击跳转到下一处手感隐患">体检: ✓</button>
-      <button class="btn btn-sm" id="stConvBtnA" data-ui="true">转→2K</button>
-      <button class="btn btn-sm" id="stConvBtnB" data-ui="true">转→1K</button>
-      <label class="btn btn-sm" for="audioFileInput" data-ui="true">导入音频</label>
-      <label class="btn btn-sm" for="chartFileInput" data-ui="true" title="支持 .jam / .txt / .pulse.json / .osz / .mcz / .imd / .mmg / .osu / .mc">导入谱面</label>
-      <button class="btn btn-sm btn-emerald" id="stExportMczBtn" data-ui="true" title="一键把当前谱面转 IMD + 音频自动转 MP3 并打包为 Malody .MCZ">导出 MCZ</button>
-      <button class="btn btn-sm" id="stExportBtn" data-ui="true" title="导出完整 PULSE 多分区 JSON 谱面">导出 JSON</button>
+      <button class="btn btn-sm" id="stTier2MoreBtn" data-ui="true" title="导入 / 导出 / 转轨 / 辅助工具">⋯ 更多</button>
+    </div>
+
+    <!-- v0.9.152: Tier 2 更多菜单（收纳低频项，给顶栏做减法） -->
+    <div class="st-float-menu" id="stMoreMenu" data-ui="true">
+      <div class="st-float-menu-sec">导入与导出 IO</div>
+      <div class="st-float-menu-grid">
+        <label class="btn btn-sm" for="audioFileInput" data-ui="true">导入音频</label>
+        <label class="btn btn-sm" for="chartFileInput" data-ui="true" title="支持 .jam / .txt / .pulse.json / .osz / .mcz / .imd / .mmg / .osu / .mc">导入谱面</label>
+        <button class="btn btn-sm btn-emerald" id="stExportMczBtn" data-ui="true" title="一键把当前谱面转 IMD + 音频自动转 MP3 并打包为 Malody .MCZ">导出 MCZ</button>
+        <button class="btn btn-sm" id="stExportBtn" data-ui="true" title="导出完整 PULSE 多分区 JSON 谱面">导出 JSON</button>
+      </div>
+      <div class="st-float-menu-sec">跨轨转换 & 辅助</div>
+      <div class="st-float-menu-grid">
+        <button class="btn btn-sm" id="stConvBtnA" data-ui="true">转→2K</button>
+        <button class="btn btn-sm" id="stConvBtnB" data-ui="true">转→1K</button>
+        <button class="btn btn-sm btn-gold" id="stTier2InspireBtn" data-ui="true" title="打开灵感生成器（3方案抽卡 / 键型印章 / 乐句变奏）">灵感生成</button>
+        <button class="btn btn-sm btn-purple" id="stTier2StyleLabBtn" data-ui="true" title="喂谱学习风格 DNA 训练仓">风格: 标准</button>
+      </div>
+    </div>
+
+    <!-- v0.9.152: 移动端/iPad 快捷分拍直选弹层（一键直达 1/1~1/64 + 口径切换） -->
+    <div class="st-snap-popover" id="stSnapPopover" data-ui="true">
+      <div class="st-snap-pop-head">
+        <span class="mono" style="font-size:10.5px; font-weight:800; color:var(--cyan);">分拍直选 SNAP</span>
+        <button class="chip-btn active" id="stSnapBasisPopBtn" style="padding:3px 7px; font-size:10px;" title="切换分拍口径：按拍(1/1=1拍) 或 按小节(1/4=1拍)">按拍(1/1=1拍)</button>
+      </div>
+      <div class="st-snap-pop-grid" id="stSnapPopGrid">
+        <button class="chip-btn" data-psnap="1">1/1</button>
+        <button class="chip-btn" data-psnap="2">1/2</button>
+        <button class="chip-btn" data-psnap="3">1/3</button>
+        <button class="chip-btn active" data-psnap="4">1/4</button>
+        <button class="chip-btn" data-psnap="6">1/6</button>
+        <button class="chip-btn" data-psnap="8">1/8</button>
+        <button class="chip-btn" data-psnap="12">1/12</button>
+        <button class="chip-btn" data-psnap="16">1/16</button>
+        <button class="chip-btn" data-psnap="24">1/24</button>
+        <button class="chip-btn" data-psnap="32">1/32</button>
+        <button class="chip-btn" data-psnap="48">1/48</button>
+        <button class="chip-btn" data-psnap="64">1/64</button>
+      </div>
     </div>
 
     <!-- 移动端快捷工具条 (< 900px, 去重精简) -->
@@ -12675,9 +12746,12 @@
         </div>
 
         <div>
-          <div class="panel-sec-title">音符吸附与分拍 SNAP (1/1~1/32)</div>
-          <button class="btn btn-sm btn-snap-on" id="stSnapToggle" style="width:100%; margin-bottom:6px;">音符自动吸附线：ON</button>
-          <div class="grid-5" id="stSnapGrid">
+          <div class="panel-sec-title">音符吸附与分拍 SNAP (1/1~1/64)</div>
+          <div class="grid-2" style="margin-bottom:6px;">
+            <button class="btn btn-sm btn-snap-on" id="stSnapToggle" style="width:100%;">吸附：ON</button>
+            <button class="btn btn-sm" id="stSnapBasisBtn" style="width:100%;" title="按拍：1/4=16分, 1/8=32分, 1/16=64分；按小节：1/4=1拍, 1/16=16分">口径：按拍</button>
+          </div>
+          <div class="grid-4" id="stSnapGrid">
             <button class="chip-btn" data-snap="1">1/1</button>
             <button class="chip-btn" data-snap="2">1/2</button>
             <button class="chip-btn" data-snap="3">1/3</button>
@@ -12688,6 +12762,8 @@
             <button class="chip-btn" data-snap="16">1/16</button>
             <button class="chip-btn" data-snap="24">1/24</button>
             <button class="chip-btn" data-snap="32">1/32</button>
+            <button class="chip-btn" data-snap="48">1/48</button>
+            <button class="chip-btn" data-snap="64">1/64</button>
           </div>
         </div>
 
@@ -12709,7 +12785,7 @@
           <div class="panel-sec-title">缩放与试听 PLAYBACK</div>
           <div class="ctrl-row" style="margin-bottom:6px;">
             <div class="ctrl-label"><span>时间轴缩放 Zoom</span><span class="mono" id="stZoomVal">260 px/s</span></div>
-            <input type="range" id="stZoom" min="100" max="1000" step="20" value="260">
+            <input type="range" id="stZoom" min="100" max="2400" step="20" value="260">
           </div>
           <div class="grid-2" style="margin-bottom:6px;">
             <button class="chip-btn active" id="stMetroToggle">节拍器: ON</button>
@@ -12734,8 +12810,8 @@
           </div>
         </div>
 
-        <div>
-          <div class="panel-sec-title">结构化自动写谱 v2 (LV.1~15+)</div>
+        <details class="st-fold-sec" id="stAutoFoldSec">
+          <summary>自动写谱 / 风格 DNA / 批量工具</summary>
           <div class="sec-summary-bar mono">
             <span id="stSectionSummary" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">等待分析段落...</span>
             <button class="chip-btn" id="stReanalyzeSecBtn" style="padding:2px 6px; font-size:10px;" title="按当前 BPM 与首拍重新识别曲式段落">重析</button>
@@ -12777,9 +12853,9 @@
             <button class="btn btn-sm" id="stQuantAllBtn">全部量化</button>
           </div>
           <button class="btn btn-sm btn-coral" id="stClearBtn" style="width:100%; margin-top:6px;">清空当前谱面</button>
-        </div>
+        </details>
 
-        <div>
+        <div id="stAuditSecLeft">
           <div class="audit-header">
             <div class="panel-sec-title" style="margin:0;">手感体检 AUDIT</div>
             <span class="audit-badge ok" id="stAuditBadgeLeft">✓ 0 隐患</span>
@@ -13439,7 +13515,7 @@
         </div>
       </div>
 
-      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.149 · GitHub Pages 极速部署版（仅限iPad防双击吞点 + Pointer补漏 + 120ms回溯）</div>
+      <div class="settings-version-foot mono">PULSE 律动终端 v0.9.152 · GitHub Pages 极速部署版（真1/64分拍 + 2400px缩放 + 工坊瘦身）</div>
     </div>
   </div>
 
@@ -15033,7 +15109,7 @@
     bgImageEnabled: true, bgDim: 75, trackTrapezoid: 75, trackWidthP: 100, trackJudgeYP: 0, trackTrapP: 75, trackWidthL: 100, trackJudgeYL: 0, trackTrapL: 75, trackKeyHP: 85, trackKeyHL: 58, trackWidthD: 100, trackJudgeYD: 0, trackTrapD: 0, trackKeyHD: 70, v0984DesktopFlatApplied: true, hideHudBottom: false, previewEnabled: true,
     landscapeFlip: false, menuLandscape: false, renderScale: '2.0',
     customSongOrder: [], packCustomOrders: {}, packSortModes: {}, hiddenSongIds: [], lastSongId: null, activePackId: '__all__', lastNonFavPackId: '__all__',
-    studioSnapEnabled: true, studioSnap: 4, autoChartStyle: 'slide', importAutoChart: true,
+    studioSnapEnabled: true, studioSnap: 4, studioSnapBasis: 'beat', autoChartStyle: 'slide', importAutoChart: true,
     activeStyleId: 'builtin_balanced', blendStyleId: '', blendWeight: 0,
     skin4k: 'ui_poster', skin2k: 'ui_poster', skin1k: 'ui_poster', v095DefaultRefreshApplied: true,
     modMirror: false, modRate: 1.0, modSudden: 0, modHidden: 0, modAutoRetry: 'off', modCleanSv: false,
@@ -20266,6 +20342,8 @@
     const raw = window.devicePixelRatio || 1;
     const mode = String(settings.renderScale || '2.0');
     if (mode === '1.5') return Math.min(raw, 1.5);
+    const isIpadDev = /iPad/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+    if (isIpadDev && mode !== 'native') return Math.min(raw, 1.5);
     if (mode === '2.0') return Math.min(raw, 2.0);
     return raw;
   }
@@ -20348,6 +20426,18 @@
     });
   }
 
+  let _cachedCanvasRect = { left: 0, top: 0, width: 0, height: 0 };
+  function syncCachedCanvasRect() {
+    if (!canvas) return;
+    const r = canvas.getBoundingClientRect();
+    if (r.width > 1 && r.height > 1) {
+      _cachedCanvasRect.left = r.left;
+      _cachedCanvasRect.top = r.top;
+      _cachedCanvasRect.width = r.width;
+      _cachedCanvasRect.height = r.height;
+    }
+  }
+
   function resizeMain(forceIosFlush = false) {
     dpr = getEffectiveRenderDpr();
     const vp = getVisibleViewportSize();
@@ -20361,6 +20451,7 @@
 
     canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    syncCachedCanvasRect();
     if (studio.active) studio.resize();
     if (typeof syncPlayfieldOrientation === 'function') syncPlayfieldOrientation();
 
@@ -21575,15 +21666,13 @@
   }
   function screenToPlayfield(clientX, clientY) {
     let sx = clientX, sy = clientY;
-    if (canvas && W > 0 && H > 0) {
-      const r = canvas.getBoundingClientRect();
-      if (r.width > 1 && r.height > 1) {
-        if (Math.abs(r.left) > 0.5 || Math.abs(r.width - W) > 1.5) {
-          sx = ((clientX - r.left) / r.width) * W;
-        }
-        if (Math.abs(r.top) > 0.5 || Math.abs(r.height - H) > 1.5) {
-          sy = ((clientY - r.top) / r.height) * H;
-        }
+    if (W > 0 && H > 0 && _cachedCanvasRect.width > 1 && _cachedCanvasRect.height > 1) {
+      const r = _cachedCanvasRect;
+      if (Math.abs(r.left) > 0.5 || Math.abs(r.width - W) > 1.5) {
+        sx = ((clientX - r.left) / r.width) * W;
+      }
+      if (Math.abs(r.top) > 0.5 || Math.abs(r.height - H) > 1.5) {
+        sy = ((clientY - r.top) / r.height) * H;
       }
     }
     const { rotated } = getPlayfieldMetrics();
@@ -22446,7 +22535,7 @@
     const rmAccF0 = document.getElementById('rmarkAccFill');
     if (rmAccF0) rmAccF0.style.width = '100%';
     const o2P0 = document.getElementById('o2ProgFill'), o2L0 = document.getElementById('o2LifeFill');
-    if (o2P0) o2P0.style.width = '0%'; if (o2L0) o2L0.style.width = '100%';
+    if (o2P0) { o2P0.style.clipPath = 'inset(0 100% 0 0)'; o2P0.style.webkitClipPath = 'inset(0 100% 0 0)'; } if (o2L0) o2L0.style.width = '100%';
     document.getElementById('btnBackToStudioHud').style.display = fromStudio ? 'inline-flex' : 'none';
     document.getElementById('btnPauseBackStudio').style.display = fromStudio ? 'inline-flex' : 'none';
 
@@ -22697,9 +22786,9 @@
     rc.textBaseline = 'top';
     rc.textAlign = 'left';
     rc.font = `900 ${Math.round(26 * s)}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+    rc.fillStyle = 'rgba(0,0,0,0.55)';
+    rc.fillText(padScore(Math.round(game.displayScore || game.score)), padX + 1, Math.round(12 * s) + 1);
     rc.fillStyle = '#ffffff';
-    rc.shadowColor = 'rgba(0,0,0,0.75)';
-    rc.shadowBlur = Math.round(8 * s);
     rc.fillText(padScore(Math.round(game.displayScore || game.score)), padX, Math.round(12 * s));
 
     rc.font = `800 ${Math.round(13 * s)}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
@@ -23014,10 +23103,8 @@
     showToast(`已导出 ${clip.fileName}`, true);
   }
 
-  let _clearIpadPtrPending = null;
   function resetPlayTouchState() {
     try {
-      if (typeof _clearIpadPtrPending === 'function') _clearIpadPtrPending();
       activePointers.clear();
       heldKeys.clear();
       if (Array.isArray(game.lanePressed)) game.lanePressed.fill(false);
@@ -25021,12 +25108,13 @@
       c.lineTo(cx + recBotW/2 + railBotW, recBotY + 3); c.lineTo(cx + recBotW/2, recBotY + 3);
       c.closePath(); c.fill();
 
-      c.save(); c.shadowColor = 'rgba(250,204,21,0.55)'; c.shadowBlur = 12;
-      c.strokeStyle = 'rgba(250, 204, 21, 0.45)'; c.lineWidth = 2;
+      c.save();
       c.beginPath();
       c.moveTo(cx - topW/2 - railTopW, topY); c.lineTo(cx - recBotW/2 - railBotW, recBotY + 3);
       c.moveTo(cx + topW/2 + railTopW, topY); c.lineTo(cx + recBotW/2 + railBotW, recBotY + 3);
-      c.stroke(); c.restore();
+      c.strokeStyle = 'rgba(250, 204, 21, 0.16)'; c.lineWidth = 5.5; c.stroke();
+      c.strokeStyle = 'rgba(250, 204, 21, 0.50)'; c.lineWidth = 2; c.stroke();
+      c.restore();
 
       for (let i = 0; i < laneCount; i++) {
         const tL = cx - topW/2 + (topW * i)/laneCount, tR = cx - topW/2 + (topW * (i + 1))/laneCount;
@@ -27851,13 +27939,14 @@
   }
 
   /* ==================== 7. 专业写谱工坊 + 可拖动 Scrubber + 实时自动存档 ==================== */
-  const SNAP_CYCLE = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32];
+  const SNAP_CYCLE = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64];
   const RATE_CYCLE = [1.0, 0.75, 0.5, 0.25];
 
   const studio = {
     active: false, song: null, mode: '4k', diff: 'hd', tool: 'tap',
     snap: SNAP_CYCLE.includes(settings.studioSnap) ? settings.studioSnap : 4,
     snapEnabled: settings.studioSnapEnabled !== false,
+    snapBasis: settings.studioSnapBasis === 'measure' ? 'measure' : 'beat',
     zoom: 260, rate: 1.0,
     playhead: 0, metronome: true, hitsound: true, recMode: false,
     selected: new Set(), clipboard: [], undoStack: [], redoStack: [],
@@ -27913,9 +28002,14 @@
         t2.classList.toggle('btn-gold', errCnt === 0 && warnCnt > 0);
       }
 
+      const isDeskAudit = window.innerWidth >= 900;
       for (const lid of ['stAuditListLeft', 'stAuditListRight']) {
         const box = document.getElementById(lid);
         if (!box) continue;
+        if ((isDeskAudit && lid === 'stAuditListLeft') || (!isDeskAudit && lid === 'stAuditListRight')) {
+          box.innerHTML = '';
+          continue;
+        }
         box.innerHTML = '';
         if (!issues.length) {
           box.innerHTML = '<div style="font-size:10px; color:var(--text-muted); padding:4px 2px;">当前谱面无穿轨/纵连/叠键隐患</div>';
@@ -27965,7 +28059,7 @@
       }
       let dur = segs.length ? segs[segs.length - 1].dt : 0;
       if (dur < 0.04) {
-        const minStep = Math.round(Math.max(0.06, this.getSnapStepSec()) * 1000) / 1000;
+        const minStep = Math.round(Math.max(0.015, this.getSnapStepSec()) * 1000) / 1000;
         segs.push({ dt: minStep, lane: segs[segs.length - 1].lane });
         dur = minStep;
       }
@@ -28312,9 +28406,13 @@
       }
     },
 
+    getSnapDivPerBeat(divArg = null) {
+      const div = SNAP_CYCLE.includes(divArg) ? divArg : (SNAP_CYCLE.includes(this.snap) ? this.snap : 4);
+      return this.snapBasis === 'measure' ? (div / 4) : div;
+    },
+
     getSnapStepSec() {
-      const div = SNAP_CYCLE.includes(this.snap) ? this.snap : 4;
-      return (60 / this.song.bpm) / (div / 4);
+      return (60 / this.song.bpm) / this.getSnapDivPerBeat();
     },
 
     snapTime(t, forceSnap = false) {
@@ -28361,12 +28459,14 @@
     findNoteAt(x, y) {
       const { left, laneW, gridW, cols } = this.getGridGeom();
       if (x < left - 10 || x > left + gridW + 10) return null;
+      const stepPx = (this.song && this.snapEnabled) ? (this.getSnapStepSec() * this.zoom) : 24;
+      const hitPadY = clamp(stepPx * 0.42, 3.5, 10);
       const notes = this.getNotes();
       for (let i = notes.length - 1; i >= 0; i--) {
         const n = notes[i];
         const isLong = n.type === 'hold' || n.type === 'slide';
         const headY = this.timeToY(n.time), tailY = isLong ? this.timeToY(n.time + n.dur) : headY;
-        if (y > headY + 10 || y < tailY - 10) continue;
+        if (y > headY + hitPadY || y < tailY - hitPadY) continue;
         if (n.type === 'slide') {
           if (Array.isArray(n.segs)) {
             for (let si = n.segs.length - 1; si >= 0; si--) {
@@ -28535,28 +28635,31 @@
       const beatDur = 60 / this.song.bpm, off = (this.song.firstBeatOffset || 0) / 1000;
       const minT = this.yToTime(h), maxT = this.yToTime(0);
       const targetDiv = SNAP_CYCLE.includes(this.snap) ? this.snap : 4;
-      // 按当前缩放动态折叠过密次级线（1/24、1/32 缩放不足时保持清晰不糊屏）
+      // v0.9.152: 完整支持按拍/按小节双口径与 1/48、1/64 细线，折叠阈值降至 3.5px 避免提前吞线
       let drawDiv = targetDiv;
-      const fallbackMap = { 32: 16, 24: 12, 16: 8, 12: 6, 8: 4, 6: 3 };
-      while (drawDiv > 4 && (beatDur / (drawDiv / 4)) * this.zoom < 6 && fallbackMap[drawDiv]) {
+      const fallbackMap = { 64: 32, 48: 24, 32: 16, 24: 12, 16: 8, 12: 6, 8: 4, 6: 3 };
+      const minBaseDiv = this.snapBasis === 'measure' ? 4 : 1;
+      while (drawDiv > minBaseDiv && (beatDur / this.getSnapDivPerBeat(drawDiv)) * this.zoom < 3.5 && fallbackMap[drawDiv]) {
         drawDiv = fallbackMap[drawDiv];
       }
-      const subStep = beatDur / (drawDiv / 4);
+      const divPerBeat = this.getSnapDivPerBeat(drawDiv);
+      const subStep = beatDur / divPerBeat;
       const firstSub = Math.floor((minT - off) / subStep), lastSub = Math.ceil((maxT - off) / subStep);
       for (let i = firstSub; i <= lastSub; i++) {
         const t = off + i * subStep; if (t < -0.001) continue;
-        const y = this.timeToY(t), bp = i / (drawDiv / 4);
+        const y = this.timeToY(t), bp = i / divPerBeat;
         const isFirstBeat = Math.abs(bp) < 1e-4;
         const isBar = isInt(bp / 4), isBeat = isInt(bp), isHalf = isInt(bp * 2);
-        const isThird = isInt(bp * 3), isQuarter = isInt(bp * 4), isSixth = isInt(bp * 6);
+        const isThird = isInt(bp * 3), isQuarter = isInt(bp * 4), isSixth = isInt(bp * 6), isEighth = isInt(bp * 8);
         if (isFirstBeat) { c.strokeStyle = '#34d399'; c.lineWidth = 2.4; }
-        else if (isBar) { c.strokeStyle = 'rgba(248,250,252,0.78)'; c.lineWidth = 1.8; }
-        else if (isBeat) { c.strokeStyle = 'rgba(244,63,94,0.70)'; c.lineWidth = 1.3; }
-        else if (isHalf) { c.strokeStyle = 'rgba(56,189,248,0.54)'; c.lineWidth = 1.0; }
-        else if (isThird) { c.strokeStyle = 'rgba(167,139,250,0.50)'; c.lineWidth = 0.9; }
-        else if (isQuarter) { c.strokeStyle = 'rgba(245,158,11,0.44)'; c.lineWidth = 0.85; }
-        else if (isSixth) { c.strokeStyle = 'rgba(192,132,252,0.34)'; c.lineWidth = 0.7; }
-        else { c.strokeStyle = 'rgba(45,212,191,0.30)'; c.lineWidth = 0.65; }
+        else if (isBar) { c.strokeStyle = 'rgba(248,250,252,0.80)'; c.lineWidth = 1.8; }
+        else if (isBeat) { c.strokeStyle = 'rgba(244,63,94,0.72)'; c.lineWidth = 1.3; }
+        else if (isHalf) { c.strokeStyle = 'rgba(56,189,248,0.56)'; c.lineWidth = 1.0; }
+        else if (isThird) { c.strokeStyle = 'rgba(167,139,250,0.52)'; c.lineWidth = 0.9; }
+        else if (isQuarter) { c.strokeStyle = 'rgba(245,158,11,0.46)'; c.lineWidth = 0.85; }
+        else if (isSixth) { c.strokeStyle = 'rgba(192,132,252,0.36)'; c.lineWidth = 0.72; }
+        else if (isEighth) { c.strokeStyle = 'rgba(45,212,191,0.34)'; c.lineWidth = 0.68; }
+        else { c.strokeStyle = 'rgba(148,163,184,0.24)'; c.lineWidth = 0.55; }
         c.beginPath(); c.moveTo(left, y); c.lineTo(left + gridW, y); c.stroke();
         if (isFirstBeat) {
           c.fillStyle = '#34d399'; c.font = '800 10px ui-monospace, monospace'; c.textAlign = 'right';
@@ -28975,19 +29078,47 @@
   }
   function syncStudioSnapUI() {
     document.querySelectorAll('#stSnapGrid [data-snap]').forEach(b => b.classList.toggle('active', parseInt(b.dataset.snap, 10) === studio.snap));
-    document.getElementById('stQuickSnap').textContent = `1/${studio.snap}`;
+    document.querySelectorAll('#stSnapPopGrid [data-psnap]').forEach(b => b.classList.toggle('active', parseInt(b.dataset.psnap, 10) === studio.snap));
+    const isBeat = studio.snapBasis !== 'measure';
+    const qSnap = document.getElementById('stQuickSnap');
+    if (qSnap) qSnap.textContent = `1/${studio.snap} ▾`;
+    const basisBtn = document.getElementById('stSnapBasisBtn');
+    if (basisBtn) {
+      basisBtn.textContent = isBeat ? '口径：按拍' : '口径：按小节';
+      basisBtn.classList.toggle('btn-primary', isBeat);
+    }
+    const basisPopBtn = document.getElementById('stSnapBasisPopBtn');
+    if (basisPopBtn) {
+      basisPopBtn.textContent = isBeat ? '按拍 (1/1=1拍)' : '按小节 (1/4=1拍)';
+      basisPopBtn.classList.toggle('active', isBeat);
+    }
     const on = !!studio.snapEnabled;
     const mainBtn = document.getElementById('stSnapToggle');
-    mainBtn.textContent = `音符自动吸附线：${on ? 'ON' : 'OFF'}`;
-    mainBtn.classList.toggle('btn-snap-on', on);
-    mainBtn.classList.toggle('btn-snap-off', !on);
+    if (mainBtn) {
+      mainBtn.textContent = `吸附：${on ? 'ON' : 'OFF'}`;
+      mainBtn.classList.toggle('btn-snap-on', on);
+      mainBtn.classList.toggle('btn-snap-off', !on);
+    }
     const t2Btn = document.getElementById('stTier2SnapToggle');
-    t2Btn.textContent = `吸附: ${on ? 'ON' : 'OFF'}`;
-    t2Btn.classList.toggle('btn-snap-on', on);
-    t2Btn.classList.toggle('btn-snap-off', !on);
+    if (t2Btn) {
+      t2Btn.textContent = `吸附: ${on ? 'ON' : 'OFF'}`;
+      t2Btn.classList.toggle('btn-snap-on', on);
+      t2Btn.classList.toggle('btn-snap-off', !on);
+    }
     const qBtn = document.getElementById('stQuickSnapToggle');
-    qBtn.textContent = `吸附:${on ? 'ON' : 'OFF'}`;
-    qBtn.classList.toggle('active', on);
+    if (qBtn) {
+      qBtn.textContent = `吸附:${on ? 'ON' : 'OFF'}`;
+      qBtn.classList.toggle('active', on);
+    }
+  }
+  function setStudioSnapBasis(basis) {
+    studio.snapBasis = basis === 'measure' ? 'measure' : 'beat';
+    settings.studioSnapBasis = studio.snapBasis;
+    saveSettings();
+    syncStudioSnapUI();
+    showToast(studio.snapBasis === 'beat'
+      ? '分拍口径：按拍（1/1=1拍，1/4=16分，1/16=64分，1/64=256分）'
+      : '分拍口径：按小节（1/4=1拍，1/16=16分，1/64=64分）');
   }
   function setStudioSnap(snap) {
     if (!SNAP_CYCLE.includes(snap)) snap = 4;
@@ -29365,7 +29496,8 @@
 
       // ---- 4. 长按 LN 工具：点击并向上拖拉设定长条长度 ----
       studio.pushUndo();
-      const note = { time: t, lane, type: 'hold', dur: Math.max(0.12, 60 / studio.song.bpm / 2), accent: false };
+      const defHoldDur = studio.snapEnabled ? clamp(studio.getSnapStepSec(), 0.02, 0.30) : Math.max(0.08, 60 / studio.song.bpm / 2);
+      const note = { time: t, lane, type: 'hold', dur: Math.round(defHoldDur * 1000) / 1000, accent: false };
       const arr = studio.getNotes(); arr.push(note);
       studio.selected.clear(); studio.selected.add(note);
       studio.setNotes(arr);
@@ -29474,13 +29606,15 @@
         const { left, laneW, cols } = studio.getGridGeom();
         const curLane = clamp(Math.floor((x - left) / laneW), 0, cols - 1);
         const prevDt = d.note.segs.length >= 2 ? d.note.segs[d.note.segs.length - 2].dt : 0;
-        const newDt = Math.max(prevDt + 0.05, dur);
+        const minSegStep = Math.max(0.015, studio.snapEnabled ? studio.getSnapStepSec() : 0.015);
+        const newDt = Math.max(prevDt + minSegStep, dur);
         d.note.segs[d.note.segs.length - 1].dt = Math.round(newDt * 1000) / 1000;
         d.note.segs[d.note.segs.length - 1].lane = curLane;
         d.note.dur = d.note.segs[d.note.segs.length - 1].dt;
       } else {
         d.note.type = 'hold';
-        d.note.dur = Math.max(0.08, dur);
+        const minHoldDur = Math.max(0.015, studio.snapEnabled ? studio.getSnapStepSec() : 0.015);
+        d.note.dur = Math.round(Math.max(minHoldDur, dur) * 1000) / 1000;
       }
       studio.updateStats(); studio.scheduleAutoSave();
     } else if (d.type === 'marquee') {
@@ -29545,13 +29679,13 @@
         studio.scrollVel = clamp(d.vel, -16, 16);
       }
     } else if (d.type === 'createSlideDrag') {
-      const stepDur = Math.round(Math.max(0.08, studio.getSnapStepSec()) * 1000) / 1000;
+      const stepDur = Math.round(Math.max(0.015, studio.getSnapStepSec()) * 1000) / 1000;
       if (!d.note.segs.length) {
         const maxLn = Math.max(1, studio.getCols() - 1);
         const nextLn = d.note.lane < maxLn ? d.note.lane + 1 : d.note.lane - 1;
         d.note.segs = [{ dt: stepDur, lane: d.note.lane }, { dt: stepDur, lane: nextLn }];
         d.note.dur = stepDur;
-      } else if (d.note.dur < 0.04) {
+      } else if (d.note.dur < Math.min(0.03, stepDur * 0.6)) {
         const lastLn = d.note.segs[d.note.segs.length - 1].lane;
         d.note.segs.push({ dt: stepDur, lane: lastLn });
         d.note.dur = stepDur;
@@ -29585,7 +29719,8 @@
     if (!studio.active) return;
     e.preventDefault();
     if (e.ctrlKey) {
-      studio.zoom = clamp(studio.zoom + (e.deltaY < 0 ? 50 : -50), 100, 1000);
+      const zStep = studio.zoom >= 800 ? 140 : 60;
+      studio.zoom = clamp(studio.zoom + (e.deltaY < 0 ? zStep : -zStep), 100, 2400);
       document.getElementById('stZoom').value = studio.zoom;
       document.getElementById('stZoomVal').textContent = studio.zoom + ' px/s';
     } else if (e.shiftKey) {
@@ -30611,15 +30746,16 @@
       const dispDelay = isBatchReuse ? 0 : rawDispDelay;
       const z = zoneInfo || { zoneType: 'IN_KEY_ZONE', subLabel: '键区内', isOutOfZone: false, inEdgeGuard: false, edgeDist: 999, outX: 0, outY: 0, rawContLane: Number(contLane.toFixed(3)) };
       if (src !== 'ptr_obs') {
-        if (src === 'ptr_recover') this.stats.pointerDowns++;
-        else this.stats.touchStarts++;
+        this.stats.touchStarts++;
         if (src === 'diff' || src === 'move_diff') this.stats.diffRecovers++;
         if (z.isOutOfZone) this.stats.outOfZoneStarts++;
         if (touchCount > this.stats.maxTouches) this.stats.maxTouches = touchCount;
         if (rawDispDelay >= 40) this.stats.rawHighDelayCount++;
         if (isBatchReuse) this.stats.batchReuseCount++;
         if (dispDelay > this.stats.maxDispatchDelayMs) this.stats.maxDispatchDelayMs = dispDelay;
-        this.touchTrails.set(String(pid), [{ tPerf: nowPerf, judgeT, x: pt.x, y: pt.y, lane, contLane, rx: rx || 0, ry: ry || 0 }]);
+        if (settings.touchDebug) {
+          this.touchTrails.set(String(pid), [{ tPerf: nowPerf, judgeT, x: pt.x, y: pt.y, lane, contLane, rx: rx || 0, ry: ry || 0 }]);
+        }
       } else {
         this.stats.pointerDowns++;
       }
@@ -30669,7 +30805,7 @@
     },
 
     recordMove(pid, pt, lane, contLane, rx = 0, ry = 0) {
-      if (!this.meta) return;
+      if (!this.meta || !settings.touchDebug) return;
       const key = String(pid);
       const nowPerf = performance.now();
       const judgeT = getPlayJudgeTime();
@@ -31059,7 +31195,7 @@
         if (r.miss.lane >= 0 && r.miss.lane < byLane.length) byLane[r.miss.lane]++;
       }
       const lines = [
-        `[PULSE v0.9.149 漏键黑匣子诊断报告 v2]`,
+        `[PULSE v0.9.152 漏键黑匣子诊断报告 v2]`,
         `曲目: ${m.songTitle || '-'} | 模式: ${String(m.mode || '').toUpperCase()} ${String(m.diff || '').toUpperCase()} ${formatLevelTag(m.lv || 1)} | 判定: ${m.judgeLabel || ''} (±${m.perfMs}/${m.greatMs}/${m.goodMs}ms) | Offset: ${m.offsetMs}ms`,
         `视口: ${m.pw}x${m.ph} dpr=${m.dpr} rot=${m.rotated ? 1 : 0} | 键区热区: x=[${m.leftX}..${m.rightX}](spanW=${m.spanW},laneW=${m.laneW}) y=[${m.keyTopY}..${m.keyBotY}] judgeY=${m.judgeY} hitY=${m.hitY}`,
         `核心三类分流: 硬件真丢点(高嫌疑)=${buckets.HARDWARE_DROP} | 合点跳变=${buckets.MERGE_JUMP} | 键区外落指=${buckets.OUT_OF_KEY_ZONE} | Web/系统层=${buckets.WEB_SYSTEM} | 键区内操作/串轨=${buckets.PLAY_OPS} | 全局零信号未确认=${buckets.UNCONFIRMED}`,
@@ -31644,12 +31780,8 @@
     }
   }
 
-  // v0.9.119/v0.9.149: 手机端保持零阻塞 passive:true 100% 原样；仅限 iPad 开启 touchstart preventDefault 防 WebKit 双击吞点 + pointerdown 补漏通道
+  // v0.9.119: iPadOS WebKit 零阻塞直通触控引擎（下沉 #gameCanvas + 全 passive:true，彻底消除 window.preventDefault 同步 IPC 队列拥堵）
   const USE_NATIVE_TOUCH_GAMEPLAY = ('ontouchstart' in window) || (typeof TouchEvent !== 'undefined' && (navigator.maxTouchPoints || 0) > 0);
-  const IS_IPAD_TOUCH_DEVICE = USE_NATIVE_TOUCH_GAMEPLAY && (
-    /iPad/i.test(navigator.userAgent || '') ||
-    (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1)
-  );
   let _sawNativeTouchEvent = false;
   if (USE_NATIVE_TOUCH_GAMEPLAY) {
     const playSurface = document.getElementById('gameCanvas') || window;
@@ -31669,65 +31801,17 @@
       for (const k of stale) handlePlayPointerEnd(k);
     };
 
-    // v0.9.149: 仅限 iPad 的双总线去重与 pointerdown 补漏状态（手机端完全不分配、不运行）
-    const _ipadRecentTouchStarts = [];
-    const _ipadRecentPtrRecovers = [];
-    const _ipadPendingPtrDowns = new Map();
-    const _pruneRecent = (arr, nowP, winMs) => {
-      while (arr.length && (nowP - arr[0].t) > winMs) arr.shift();
-    };
-    const _consumeNear = (arr, x, y, nowP, winMs, distPx) => {
-      _pruneRecent(arr, nowP, winMs);
-      for (let i = arr.length - 1; i >= 0; i--) {
-        if (Math.hypot(arr[i].x - x, arr[i].y - y) <= distPx) {
-          arr.splice(i, 1);
-          return true;
-        }
-      }
-      return false;
-    };
-    if (IS_IPAD_TOUCH_DEVICE) {
-      _clearIpadPtrPending = () => {
-        for (const rec of _ipadPendingPtrDowns.values()) {
-          if (rec && rec.timer) clearTimeout(rec.timer);
-        }
-        _ipadPendingPtrDowns.clear();
-        _ipadRecentTouchStarts.length = 0;
-        _ipadRecentPtrRecovers.length = 0;
-      };
-    }
-
-    // 手机端维持 passive:true 零改动；仅限 iPad 使用 passive:false + preventDefault 截断 WebKit 内核同点双击吞点
+    // 仅在 #gameCanvas 上使用 passive:true 监听，依赖 touch-action:none 阻止滚动，零 UIProcess<->WebContent 同步阻塞
     playSurface.addEventListener('touchstart', (e) => {
       _sawNativeTouchEvent = true;
       if (game.phase !== 'PLAYING') return;
-      if (IS_IPAD_TOUCH_DEVICE && e.cancelable) {
-        try { e.preventDefault(); } catch (_) {}
-      }
       reconcileActiveTouches(e.touches);
       const seenNow = new Set();
       const tc = e.touches ? e.touches.length : 1;
-      const nowPerf = IS_IPAD_TOUCH_DEVICE ? performance.now() : 0;
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
         const pid = 't_' + t.identifier;
         seenNow.add(pid);
-        if (IS_IPAD_TOUCH_DEVICE) {
-          // 取消同坐标尚未触发的 pointerdown 补漏计时器
-          for (const [pk, prec] of _ipadPendingPtrDowns.entries()) {
-            if (Math.hypot(prec.x - t.clientX, prec.y - t.clientY) <= 32) {
-              if (prec.timer) clearTimeout(prec.timer);
-              _ipadPendingPtrDowns.delete(pk);
-              break;
-            }
-          }
-          // 若该次触控已被 pointerdown 补漏提前接管，则跳过避免双判
-          if (_consumeNear(_ipadRecentPtrRecovers, t.clientX, t.clientY, nowPerf, 36, 32)) {
-            continue;
-          }
-          _pruneRecent(_ipadRecentTouchStarts, nowPerf, 40);
-          _ipadRecentTouchStarts.push({ x: t.clientX, y: t.clientY, t: nowPerf });
-        }
         handlePlayPointerStart(pid, t.clientX, t.clientY, 'changed', e.timeStamp, tc, t);
       }
       for (let i = 0; i < e.touches.length; i++) {
@@ -31736,54 +31820,7 @@
         if (seenNow.has(pid) || activePointers.has(pid)) continue;
         handlePlayPointerStart(pid, t.clientX, t.clientY, 'diff', e.timeStamp, tc, t);
       }
-    }, { passive: !IS_IPAD_TOUCH_DEVICE });
-
-    // v0.9.149: 仅限 iPad 的 pointerdown 补漏通道（8ms 等待 touchstart；未报出时立即接管并通过 e.timeStamp 零延迟回溯）
-    if (IS_IPAD_TOUCH_DEVICE) {
-      playSurface.addEventListener('pointerdown', (e) => {
-        if (e.pointerType !== 'touch' || game.phase !== 'PLAYING') return;
-        const nowPerf = performance.now();
-        if (_consumeNear(_ipadRecentTouchStarts, e.clientX, e.clientY, nowPerf, 32, 32)) return;
-        const pKey = e.pointerId;
-        const prev = _ipadPendingPtrDowns.get(pKey);
-        if (prev && prev.timer) clearTimeout(prev.timer);
-        const rec = {
-          pid: pKey, x: e.clientX, y: e.clientY, ts: e.timeStamp,
-          w: e.width || 0, h: e.height || 0, ended: false, timer: null
-        };
-        rec.timer = setTimeout(() => {
-          _ipadPendingPtrDowns.delete(pKey);
-          if (game.phase !== 'PLAYING') return;
-          const firePerf = performance.now();
-          if (_consumeNear(_ipadRecentTouchStarts, rec.x, rec.y, firePerf, 36, 32)) return;
-          _pruneRecent(_ipadRecentPtrRecovers, firePerf, 40);
-          _ipadRecentPtrRecovers.push({ x: rec.x, y: rec.y, t: firePerf });
-          const ptrPid = 'p_' + rec.pid;
-          const tcNow = activePointers.size + 1;
-          handlePlayPointerStart(ptrPid, rec.x, rec.y, 'ptr_recover', rec.ts, tcNow, { width: rec.w, height: rec.h });
-          if (rec.ended) handlePlayPointerEnd(ptrPid);
-        }, 8);
-        _ipadPendingPtrDowns.set(pKey, rec);
-      }, { passive: true });
-
-      playSurface.addEventListener('pointermove', (e) => {
-        if (e.pointerType !== 'touch' || game.phase !== 'PLAYING') return;
-        const ptrPid = 'p_' + e.pointerId;
-        if (activePointers.has(ptrPid)) {
-          handlePlayPointerMove(ptrPid, e.clientX, e.clientY, e);
-        }
-      }, { passive: true });
-
-      const onIpadFallbackPtrEnd = (e) => {
-        if (e.pointerType !== 'touch') return;
-        const rec = _ipadPendingPtrDowns.get(e.pointerId);
-        if (rec) rec.ended = true;
-        const ptrPid = 'p_' + e.pointerId;
-        if (activePointers.has(ptrPid)) handlePlayPointerEnd(ptrPid);
-      };
-      playSurface.addEventListener('pointerup', onIpadFallbackPtrEnd, { passive: true });
-      playSurface.addEventListener('pointercancel', onIpadFallbackPtrEnd, { passive: true });
-    }
+    }, { passive: true });
 
     playSurface.addEventListener('touchmove', (e) => {
       if (game.phase !== 'PLAYING') return;
@@ -31981,7 +32018,7 @@
     _hudFast.lastScoreStr = '0000000'; _hudFast.lastFps = -1; _hudFast.lastFpsCol = ''; _hudFast.lastHudOp = '';
     _hudFast.lastAccStr = '100.00%'; _hudFast.lastAccPct = '100.0%'; _hudFast.lastJudgeStr = 'P 0 · G 0 · M 0'; _hudFast.scoreDirty = false;
     if (_hudFast.prog) _hudFast.prog.style.transform = 'scaleX(0)';
-    if (_hudFast.o2Prog) _hudFast.o2Prog.style.width = '0%';
+    if (_hudFast.o2Prog) { _hudFast.o2Prog.style.clipPath = 'inset(0 100% 0 0)'; _hudFast.o2Prog.style.webkitClipPath = 'inset(0 100% 0 0)'; }
   }
   let _playBgBakeCv = null, _playBgBakeKey = '';
   function getBakedPlayBgCover(cov, song, pw, ph) {
@@ -32039,7 +32076,10 @@
         const o2Step = Math.round(progRatio * 400);
         if (_hudFast.o2Prog && o2Step !== _hudFast.lastO2Step) {
           _hudFast.lastO2Step = o2Step;
-          _hudFast.o2Prog.style.width = (o2Step * 0.25).toFixed(2) + '%';
+          const remPct = Math.max(0, 100 - o2Step * 0.25).toFixed(2);
+          const cp = `inset(0 ${remPct}% 0 0)`;
+          _hudFast.o2Prog.style.clipPath = cp;
+          _hudFast.o2Prog.style.webkitClipPath = cp;
         }
         const secNow = Math.floor(clamp(songT, 0, durSafe));
         if (_hudFast.botTime && secNow !== _hudFast.lastSec) {
@@ -44470,7 +44510,7 @@
 
     const manifest = {
       format: 'pulse_song_pack_v1',
-      version: '0.9.149',
+      version: '0.9.152',
       exportedAt: Date.now(),
       pack: { ...pk, songOrder },
       songs: includeCoreManifest ? packSongs : [],
@@ -46899,7 +46939,7 @@
 
     const manifest = {
       format: 'pulse_full_backup_v1',
-      version: '0.9.149',
+      version: '0.9.152',
       exportedAt: Date.now(),
       volumeInfo: volumeInfo || null,
       settings: includeCoreArchive ? settings : null,
@@ -47795,9 +47835,63 @@
   onEl('stQuickSnapToggle', 'click', () => setStudioSnapEnabled(!studio.snapEnabled));
 
   document.querySelectorAll('#stSnapGrid [data-snap]').forEach(b => b.addEventListener('click', () => setStudioSnap(parseInt(b.dataset.snap, 10))));
-  onEl('stQuickSnap', 'click', () => {
-    const idx = SNAP_CYCLE.indexOf(studio.snap); setStudioSnap(SNAP_CYCLE[(idx + 1) % SNAP_CYCLE.length]);
+  function closeStudioFloatPopovers() {
+    const mm = document.getElementById('stMoreMenu');
+    if (mm) mm.classList.remove('open');
+    const sp = document.getElementById('stSnapPopover');
+    if (sp) sp.classList.remove('open');
+  }
+  function positionStudioPopover(popEl, anchorEl, alignRight = false) {
+    if (!popEl || !anchorEl) return;
+    const r = anchorEl.getBoundingClientRect();
+    popEl.style.top = Math.min(window.innerHeight - 160, Math.round(r.bottom + 6)) + 'px';
+    if (alignRight) {
+      popEl.style.left = '';
+      popEl.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + 'px';
+    } else {
+      popEl.style.right = '';
+      popEl.style.left = Math.max(8, Math.min(window.innerWidth - 320, Math.round(r.left))) + 'px';
+    }
+  }
+  onEl('stSnapBasisBtn', 'click', () => setStudioSnapBasis(studio.snapBasis === 'beat' ? 'measure' : 'beat'));
+  onEl('stSnapBasisPopBtn', 'click', () => setStudioSnapBasis(studio.snapBasis === 'beat' ? 'measure' : 'beat'));
+  document.querySelectorAll('#stSnapPopGrid [data-psnap]').forEach(b => b.addEventListener('click', () => {
+    setStudioSnap(parseInt(b.dataset.psnap, 10));
+    closeStudioFloatPopovers();
+  }));
+  onEl('stQuickSnap', 'click', (e) => {
+    e.stopPropagation();
+    const pop = document.getElementById('stSnapPopover');
+    if (!pop) return;
+    const willOpen = !pop.classList.contains('open');
+    closeStudioFloatPopovers();
+    if (willOpen) {
+      positionStudioPopover(pop, e.currentTarget, false);
+      pop.classList.add('open');
+    }
   });
+  onEl('stTier2MoreBtn', 'click', (e) => {
+    e.stopPropagation();
+    const menu = document.getElementById('stMoreMenu');
+    if (!menu) return;
+    const willOpen = !menu.classList.contains('open');
+    closeStudioFloatPopovers();
+    if (willOpen) {
+      positionStudioPopover(menu, e.currentTarget, true);
+      menu.classList.add('open');
+    }
+  });
+  const stMoreMenuEl = document.getElementById('stMoreMenu');
+  if (stMoreMenuEl) {
+    stMoreMenuEl.addEventListener('click', (e) => {
+      if (e.target && e.target.closest('button, label')) closeStudioFloatPopovers();
+    });
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (!studio.active) return;
+    if (e.target && e.target.closest('#stMoreMenu, #stTier2MoreBtn, #stSnapPopover, #stQuickSnap')) return;
+    closeStudioFloatPopovers();
+  }, { passive: true });
   document.querySelectorAll('#stToolGrid [data-tool]').forEach(b => b.addEventListener('click', () => setStudioTool(b.dataset.tool)));
   document.querySelectorAll('#stQuickbar [data-qtool]').forEach(b => b.addEventListener('click', () => setStudioTool(b.dataset.qtool)));
 
@@ -47812,8 +47906,8 @@
   onEl('stQRec', 'click', toggleRec);
 
   onEl('stZoom', 'input', (e) => { studio.zoom = parseInt(e.target.value, 10); document.getElementById('stZoomVal').textContent = studio.zoom + ' px/s'; });
-  onEl('stZoomOut', 'click', () => { studio.zoom = clamp(studio.zoom - 60, 100, 1000); document.getElementById('stZoom').value = studio.zoom; document.getElementById('stZoomVal').textContent = studio.zoom + ' px/s'; });
-  onEl('stZoomIn', 'click', () => { studio.zoom = clamp(studio.zoom + 60, 100, 1000); document.getElementById('stZoom').value = studio.zoom; document.getElementById('stZoomVal').textContent = studio.zoom + ' px/s'; });
+  onEl('stZoomOut', 'click', () => { const s = studio.zoom > 800 ? 140 : 60; studio.zoom = clamp(studio.zoom - s, 100, 2400); document.getElementById('stZoom').value = studio.zoom; document.getElementById('stZoomVal').textContent = studio.zoom + ' px/s'; });
+  onEl('stZoomIn', 'click', () => { const s = studio.zoom >= 800 ? 140 : 60; studio.zoom = clamp(studio.zoom + s, 100, 2400); document.getElementById('stZoom').value = studio.zoom; document.getElementById('stZoomVal').textContent = studio.zoom + ' px/s'; });
   onEl('stRateCycle', 'click', (e) => {
     const idx = RATE_CYCLE.indexOf(studio.rate); studio.rate = RATE_CYCLE[(idx + 1) % RATE_CYCLE.length];
     e.currentTarget.textContent = studio.rate + 'x';
@@ -50082,6 +50176,7 @@
     }
     studio.snap = SNAP_CYCLE.includes(settings.studioSnap) ? settings.studioSnap : 4;
     studio.snapEnabled = settings.studioSnapEnabled !== false;
+    studio.snapBasis = settings.studioSnapBasis === 'measure' ? 'measure' : 'beat';
     const savedRec = await PulseStorage.loadKV('scores', null);
     if (savedRec) records = Object.assign({}, records, savedRec);
     const savedPacks = await PulseStorage.loadKV('songPacks', null);
